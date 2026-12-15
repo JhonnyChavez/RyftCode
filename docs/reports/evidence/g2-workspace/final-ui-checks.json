@@ -1,0 +1,39 @@
+{
+  "persisted": {
+    "terminal": {
+      "font": "azeret_mono",
+      "font_size": 16,
+      "scrollback_lines": 500
+    },
+    "projects": [
+      [
+        "Proyecto Faro",
+        null
+      ],
+      [
+        "Proyecto Álamo",
+        null
+      ]
+    ],
+    "profiles": [
+      [
+        "PowerShell 7",
+        "Perfil G2 Faro"
+      ]
+    ],
+    "archive_count": 1
+  },
+  "defender": {
+    "AMServiceEnabled": true,
+    "AntivirusEnabled": true,
+    "RealTimeProtectionEnabled": true,
+    "AntivirusSignatureVersion": "1.465.39.0"
+  },
+  "previousAppPresent": false,
+  "galleryCount": 13,
+  "testFiles": [
+    true,
+    true
+  ],
+  "releaseSHA256": "35058BAE2966B99682FC15F3EAF79A22F0F6528616ECDBAFD2CC7A6DB4075285"
+}

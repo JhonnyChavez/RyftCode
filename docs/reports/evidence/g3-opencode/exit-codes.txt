@@ -1,0 +1,12 @@
+cargo fmt --all -- --check | EXIT 0
+cargo check --workspace --all-targets --locked --offline | EXIT 0
+cargo clippy --workspace --all-targets --locked --offline -- -D warnings | EXIT 101
+cargo fmt --all -- --check | EXIT 0
+cargo check --workspace --all-targets --locked --offline | EXIT 0
+cargo clippy --workspace --all-targets --locked --offline -- -D warnings | EXIT 101
+cargo fmt --all -- --check | EXIT 0
+cargo check --workspace --all-targets --locked --offline | EXIT 0
+cargo clippy --workspace --all-targets --locked --offline -- -D warnings | EXIT 0
+cargo fmt --all -- --check | EXIT 0
+cargo check --workspace --all-targets --locked --offline | EXIT 0
+cargo clippy --workspace --all-targets --locked --offline -- -D warnings | EXIT 0

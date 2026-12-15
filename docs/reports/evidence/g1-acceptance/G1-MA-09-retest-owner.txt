@@ -1,0 +1,9 @@
+2026-12-10 · G1-MA-09 · repetición física · PASS funcional
+El propietario confirmó en el chat que completó el protocolo de G1-MA-09-BUGFIX.md y que todo salió bien.
+
+Traza local: target/g1-ma09-evidence/owner-20261210-120214.txt
+SHA-256 de la traza: CAACD1A41FE6E3CA3D7E9F02A364BD0D7F6D4A239C4A2D4C7F2F20C269661063
+Sesión Codex: PID 41268. Tres eventos Ctrl+C con foco, seguidos por tres encolados de ETX exitosos.
+Tras el tercer Ctrl+C hubo cinco confirmaciones de texto en GPUI, encolado de entrada y escrituras aceptadas en el búfer de Alacritty. El mismo proceso salió con código 0.
+Sesión vecina: la traza registra PID 33848 al inicio y carece de una segunda lectura de $PID verificable. El resultado visual del compositor y la ejecución de /exit se sustentan en la confirmación del propietario; la traza carece de contenido de terminal.
+Microsoft Defender mantiene en cuarentena el ejecutable. La prueba funcional y la disposición del binario tienen estados independientes.

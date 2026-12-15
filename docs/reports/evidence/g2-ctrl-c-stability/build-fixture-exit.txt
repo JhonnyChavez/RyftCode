@@ -1,0 +1,1 @@
+cargo test -p ryftcode-terminal --locked --offline --test conpty --no-run | EXIT 0

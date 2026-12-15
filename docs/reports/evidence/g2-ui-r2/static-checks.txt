@@ -1,0 +1,8 @@
+cargo fmt --all -- --check
+EXIT 0
+cargo metadata --format-version 1 --filter-platform x86_64-pc-windows-msvc --locked --offline
+EXIT 0
+Workspace members: 4, nodes: 456
+Cargo.lock SHA256: A6D7D9E1FBF2F3F38F5E61FBFB472987E164CA16DC771E8649A7C11BDC0B0603
+ryftcode-wordmark-muted.svg XML parsed, path present, viewBox -13.5 0 760 100
+arrow-up.svg XML parsed, path present, viewBox 0 0 24 24

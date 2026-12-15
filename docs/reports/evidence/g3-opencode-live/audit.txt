@@ -1,0 +1,5 @@
+cargo audit --no-fetch
+error: error loading advisory database: I/O operation failed: failed to read directory `E:\TRABAJOS DEVS\RYFTCODE\.g0-local\cargo-home\advisory-db\crates`: El sistema no puede encontrar la ruta especificada. (os error 3)
+Caused by:
+  -> failed to read directory `E:\TRABAJOS DEVS\RYFTCODE\.g0-local\cargo-home\advisory-db\crates`: El sistema no puede encontrar la ruta especificada. (os error 3)
+exit_code=1

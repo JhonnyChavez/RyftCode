@@ -1,0 +1,36 @@
+31695us session=1 process Running(24544)
+47454us session=1 output count=16 modes=0x28881
+322086us session=1 output count=177 modes=0x28881
+378068us session=1 output count=30 modes=0x28881
+386421us session=1 mailbox kind=input count=105 result=Ok(())
+387243us session=1 pipe-buffer accepted=105 remaining=0
+387300us session=1 pipe-write count=105 etx=0
+387314us session=1 pipe-write count=0 etx=0
+392621us session=1 output count=106 modes=0x28881
+410553us session=1 output count=13 modes=0x28881
+420651us session=1 mailbox kind=input count=63 result=Ok(())
+421296us session=1 pipe-buffer accepted=63 remaining=0
+421336us session=1 pipe-write count=63 etx=0
+421348us session=1 pipe-write count=0 etx=0
+423795us session=1 output count=64 modes=0x28881
+438855us session=1 output count=14 modes=0x28881
+443488us session=1 fixture-ctrl-c focus=false search=false count=1
+443546us session=1 mailbox kind=interrupt count=1 result=Ok(())
+444276us session=1 pipe-buffer accepted=1 remaining=0
+444307us session=1 pipe-write count=1 etx=1
+444314us session=1 pipe-write count=0 etx=0
+589965us session=1 output count=13 modes=0x28881
+600008us session=1 fixture-first-prompt focus=false search=false count=0
+600028us session=1 fixture-probe focus=false search=false count=0
+600042us session=1 mailbox kind=input count=10 result=Ok(())
+600630us session=1 pipe-buffer accepted=10 remaining=0
+600674us session=1 pipe-write count=10 etx=0
+600694us session=1 pipe-write count=0 etx=0
+611717us session=1 output count=30 modes=0x28881
+622665us session=1 fixture-back focus=false search=false count=0
+623312us session=1 mailbox kind=input count=7 result=Ok(())
+623402us session=1 pipe-buffer accepted=7 remaining=0
+623442us session=1 pipe-write count=7 etx=0
+623453us session=1 pipe-write count=0 etx=0
+626517us session=1 output count=8 modes=0x28881
+722270us session=1 process Exited(Some(0))

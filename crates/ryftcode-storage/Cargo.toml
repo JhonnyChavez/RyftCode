@@ -1,0 +1,27 @@
+[package]
+name = "ryftcode-storage"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+async-channel.workspace = true
+rusqlite = { version = "=0.44.0", default-features = false, features = ["bundled", "backup"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = "=1.0.157"
+tempfile = "=3.27.0"
+thiserror = "=2.0.21"
+toml = "=1.2.3"
+tracing = "=0.1.44"
+uuid = { version = "=1.29.3", features = ["serde", "v4"] }
+
+[dev-dependencies]
+ryftcode-core = { version = "=0.1.0", path = "../ryftcode-core" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_UI_Shell",
+] }

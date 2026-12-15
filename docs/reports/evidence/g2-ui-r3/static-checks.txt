@@ -1,0 +1,4 @@
+cargo fmt --all -- --check | EXIT 0
+cargo metadata --format-version 1 --filter-platform x86_64-pc-windows-msvc --locked --offline | EXIT 0
+Members: 4, resolved nodes: 456
+Cargo.lock SHA-256: A6D7D9E1FBF2F3F38F5E61FBFB472987E164CA16DC771E8649A7C11BDC0B0603

@@ -1,0 +1,25 @@
+cargo test -p ryftcode-terminal --locked --offline --test interaction native_vt_ -- --ignored --nocapture --test-threads=1
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s
+     Running tests\interaction.rs (target\g2-ui-local\debug\build\ryftcode-terminal/e689dbd0531bc9ca\out\interaction-e689dbd0531bc9ca.exe)
+
+running 2 tests
+
+thread 'native_vt_client_receives_bracketed_paste_and_mouse' (31936) panicked at crates\ryftcode-terminal\tests\interaction.rs:16:9:
+interaction check timed out
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test native_vt_client_receives_bracketed_paste_and_mouse ... FAILED
+
+thread 'native_vt_composer_recovers_after_consecutive_interrupts' (31000) panicked at crates\ryftcode-terminal\tests\interaction.rs:16:9:
+interaction check timed out
+test native_vt_composer_recovers_after_consecutive_interrupts ... FAILED
+
+failures:
+
+failures:
+    native_vt_client_receives_bracketed_paste_and_mouse
+    native_vt_composer_recovers_after_consecutive_interrupts
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 3 filtered out; finished in 30.02s
+
+error: test failed, to rerun pass `-p ryftcode-terminal --test interaction`
+exit_code=101

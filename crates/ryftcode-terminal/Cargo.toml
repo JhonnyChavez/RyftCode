@@ -1,0 +1,16 @@
+[package]
+name = "ryftcode-terminal"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+alacritty_terminal.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+async-channel.workspace = true
+polling.workspace = true
+windows-sys.workspace = true
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { workspace = true, features = ["Win32_System_Diagnostics_ToolHelp"] }

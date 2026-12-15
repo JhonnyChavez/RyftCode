@@ -1,0 +1,6 @@
+2026-12-10 · G1-MA-09 · release g1-ui · FAIL
+Evidencia: reporte del propietario en el chat de aceptación.
+Codex CLI inició en RyftCode y utilizó la autenticación existente.
+El modelo configurado (Luna) generó una respuesta.
+Ctrl+C detuvo la generación activa. Después no fue posible escribir otra instrucción.
+El reporte no incluye captura, PID posterior ni comparación con Windows Terminal.

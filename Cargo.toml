@@ -1,0 +1,23 @@
+[workspace]
+members = [
+    "crates/ryftcode-app",
+    "crates/ryftcode-core",
+    "crates/ryftcode-storage",
+    "crates/ryftcode-terminal",
+]
+exclude = ["vendor/alacritty_terminal"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+version = "0.1.0"
+
+[workspace.dependencies]
+alacritty_terminal = { version = "=0.26.0", default-features = false }
+async-channel = "=2.5.0"
+gpui = { version = "=0.2.2", default-features = false, features = ["windows-manifest"] }
+polling = "=3.11.0"
+windows-sys = { version = "=0.59.0", features = ["Win32_System_Threading"] }
+
+[patch.crates-io]
+alacritty_terminal = { path = "vendor/alacritty_terminal" }

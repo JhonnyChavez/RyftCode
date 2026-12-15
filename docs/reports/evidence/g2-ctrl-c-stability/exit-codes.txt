@@ -1,0 +1,7 @@
+cargo fmt --all -- --check | EXIT 0
+cargo check --workspace --all-targets --locked --offline | EXIT 0
+cargo clippy --workspace --all-targets --locked --offline -- -D warnings | EXIT 0
+cargo test --workspace --locked --offline | EXIT 0
+cargo test -p ryftcode-terminal --locked --offline --test interaction native_vt_ -- --ignored --nocapture | EXIT 0
+cargo test -p ryftcode-terminal --locked --offline --test conpty installed_pwsh_round_trip -- --ignored --nocapture | EXIT 0
+cargo test -p ryftcode-terminal --locked --offline --test conpty twenty_sessions_stay_live_and_exit -- --ignored --nocapture | EXIT 0

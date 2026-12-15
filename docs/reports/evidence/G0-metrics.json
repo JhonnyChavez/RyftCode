@@ -1,0 +1,551 @@
+{
+  "release_sha256": "AEDCB92EDF8AC957CF3F1ED0EC85B850CFAE19BBAB7B8571143329443C36547D",
+  "raw_evidence_root": "target/g0-evidence/final-measure",
+  "samples": {
+    "validated-0": {
+      "status": "PASS",
+      "sessions": 0,
+      "visible_panes": 0,
+      "startup_visible_ms": 667.56,
+      "first_gpui_callback_ms": 694.26,
+      "startup_prompts_in_grid_ms": null,
+      "startup_terminal_roundtrip_ms": null,
+      "app_idle": {
+        "pid": 26388,
+        "private_mib": 86.91,
+        "working_set_mib": 55.38,
+        "cpu_seconds": 0.84375
+      },
+      "child_idle": [],
+      "idle_cpu_pct_host": 0.3317,
+      "idle_cpu_sample_seconds": 4.004,
+      "logical_cpus": 20,
+      "gpu_memory": {
+        "status": "PASS",
+        "dedicated_mib": 26.01,
+        "shared_mib": 0.89
+      },
+      "presentation": {
+        "status": "NOT TESTED",
+        "reason": "PresentMon was not requested"
+      },
+      "presentmon_exit": null
+    },
+    "validated-2": {
+      "status": "PASS",
+      "sessions": 2,
+      "visible_panes": 2,
+      "startup_visible_ms": 555.73,
+      "first_gpui_callback_ms": 571.86,
+      "startup_prompts_in_grid_ms": 1244.26,
+      "startup_terminal_roundtrip_ms": 1584.77,
+      "app_idle": {
+        "pid": 35500,
+        "private_mib": 102.29,
+        "working_set_mib": 61.55,
+        "cpu_seconds": 0.703125
+      },
+      "child_idle": [
+        {
+          "pid": 16716,
+          "private_mib": 61.34,
+          "working_set_mib": 78.02,
+          "cpu_seconds": 0.71875
+        },
+        {
+          "pid": 40292,
+          "private_mib": 61.09,
+          "working_set_mib": 77.92,
+          "cpu_seconds": 0.546875
+        }
+      ],
+      "idle_cpu_pct_host": 0.1167,
+      "idle_cpu_sample_seconds": 4.016,
+      "logical_cpus": 20,
+      "gpu_memory": {
+        "status": "PASS",
+        "dedicated_mib": 26.01,
+        "shared_mib": 1.28
+      },
+      "presentation": {
+        "status": "NOT TESTED",
+        "reason": "PresentMon was not requested"
+      },
+      "presentmon_exit": null
+    },
+    "validated-4": {
+      "status": "PASS",
+      "sessions": 4,
+      "visible_panes": 2,
+      "startup_visible_ms": 718.29,
+      "first_gpui_callback_ms": 733.14,
+      "startup_prompts_in_grid_ms": 1223.75,
+      "startup_terminal_roundtrip_ms": 1691.29,
+      "app_idle": {
+        "pid": 17576,
+        "private_mib": 115.11,
+        "working_set_mib": 68.18,
+        "cpu_seconds": 0.953125
+      },
+      "child_idle": [
+        {
+          "pid": 42004,
+          "private_mib": 60.62,
+          "working_set_mib": 78.68,
+          "cpu_seconds": 0.53125
+        },
+        {
+          "pid": 31716,
+          "private_mib": 60.79,
+          "working_set_mib": 78.77,
+          "cpu_seconds": 0.53125
+        },
+        {
+          "pid": 25684,
+          "private_mib": 60.6,
+          "working_set_mib": 78.62,
+          "cpu_seconds": 0.5
+        },
+        {
+          "pid": 40488,
+          "private_mib": 61.46,
+          "working_set_mib": 79.2,
+          "cpu_seconds": 0.5
+        }
+      ],
+      "idle_cpu_pct_host": 0.1359,
+      "idle_cpu_sample_seconds": 4.025,
+      "logical_cpus": 20,
+      "gpu_memory": {
+        "status": "PASS",
+        "dedicated_mib": 26.01,
+        "shared_mib": 1.28
+      },
+      "presentation": {
+        "status": "NOT TESTED",
+        "reason": "PresentMon was not requested"
+      },
+      "presentmon_exit": null
+    },
+    "validated-8": {
+      "status": "PASS",
+      "sessions": 8,
+      "visible_panes": 2,
+      "startup_visible_ms": 504.27,
+      "first_gpui_callback_ms": 523.15,
+      "startup_prompts_in_grid_ms": 1126.79,
+      "startup_terminal_roundtrip_ms": 1718.13,
+      "app_idle": {
+        "pid": 44060,
+        "private_mib": 140.05,
+        "working_set_mib": 77.1,
+        "cpu_seconds": 0.921875
+      },
+      "child_idle": [
+        {
+          "pid": 20528,
+          "private_mib": 61.7,
+          "working_set_mib": 79.59,
+          "cpu_seconds": 0.578125
+        },
+        {
+          "pid": 38188,
+          "private_mib": 61.5,
+          "working_set_mib": 79.55,
+          "cpu_seconds": 0.671875
+        },
+        {
+          "pid": 4040,
+          "private_mib": 60.68,
+          "working_set_mib": 78.69,
+          "cpu_seconds": 0.6875
+        },
+        {
+          "pid": 40576,
+          "private_mib": 60.95,
+          "working_set_mib": 78.97,
+          "cpu_seconds": 0.71875
+        },
+        {
+          "pid": 44264,
+          "private_mib": 60.89,
+          "working_set_mib": 78.69,
+          "cpu_seconds": 0.765625
+        },
+        {
+          "pid": 33836,
+          "private_mib": 62.25,
+          "working_set_mib": 79.86,
+          "cpu_seconds": 0.78125
+        },
+        {
+          "pid": 19288,
+          "private_mib": 61.45,
+          "working_set_mib": 79.2,
+          "cpu_seconds": 0.765625
+        },
+        {
+          "pid": 36888,
+          "private_mib": 60.89,
+          "working_set_mib": 78.83,
+          "cpu_seconds": 0.765625
+        }
+      ],
+      "idle_cpu_pct_host": 0.1365,
+      "idle_cpu_sample_seconds": 4.005,
+      "logical_cpus": 20,
+      "gpu_memory": {
+        "status": "PASS",
+        "dedicated_mib": 26.01,
+        "shared_mib": 1.28
+      },
+      "presentation": {
+        "status": "NOT TESTED",
+        "reason": "PresentMon was not requested"
+      },
+      "presentmon_exit": null
+    },
+    "validated-20": {
+      "status": "PASS",
+      "sessions": 20,
+      "visible_panes": 2,
+      "startup_visible_ms": 506.74,
+      "first_gpui_callback_ms": 549.6,
+      "startup_prompts_in_grid_ms": 1773.03,
+      "startup_terminal_roundtrip_ms": 2511.6,
+      "app_idle": {
+        "pid": 37144,
+        "private_mib": 257.65,
+        "working_set_mib": 109.9,
+        "cpu_seconds": 1.84375
+      },
+      "child_idle": [
+        {
+          "pid": 7772,
+          "private_mib": 62.46,
+          "working_set_mib": 80.6,
+          "cpu_seconds": 0.796875
+        },
+        {
+          "pid": 7172,
+          "private_mib": 62.21,
+          "working_set_mib": 80.29,
+          "cpu_seconds": 0.828125
+        },
+        {
+          "pid": 6196,
+          "private_mib": 62.55,
+          "working_set_mib": 80.56,
+          "cpu_seconds": 0.75
+        },
+        {
+          "pid": 25000,
+          "private_mib": 62.63,
+          "working_set_mib": 80.59,
+          "cpu_seconds": 0.84375
+        },
+        {
+          "pid": 8608,
+          "private_mib": 62.6,
+          "working_set_mib": 80.67,
+          "cpu_seconds": 0.796875
+        },
+        {
+          "pid": 14892,
+          "private_mib": 61.88,
+          "working_set_mib": 79.85,
+          "cpu_seconds": 0.765625
+        },
+        {
+          "pid": 33828,
+          "private_mib": 61.95,
+          "working_set_mib": 79.8,
+          "cpu_seconds": 0.8125
+        },
+        {
+          "pid": 28356,
+          "private_mib": 61.65,
+          "working_set_mib": 79.62,
+          "cpu_seconds": 0.796875
+        },
+        {
+          "pid": 35732,
+          "private_mib": 62.02,
+          "working_set_mib": 79.82,
+          "cpu_seconds": 0.75
+        },
+        {
+          "pid": 16440,
+          "private_mib": 61.9,
+          "working_set_mib": 79.83,
+          "cpu_seconds": 0.8125
+        },
+        {
+          "pid": 41016,
+          "private_mib": 62.62,
+          "working_set_mib": 80.66,
+          "cpu_seconds": 0.65625
+        },
+        {
+          "pid": 44104,
+          "private_mib": 62.28,
+          "working_set_mib": 79.97,
+          "cpu_seconds": 0.796875
+        },
+        {
+          "pid": 21908,
+          "private_mib": 62.06,
+          "working_set_mib": 79.84,
+          "cpu_seconds": 0.703125
+        },
+        {
+          "pid": 21056,
+          "private_mib": 62.03,
+          "working_set_mib": 79.93,
+          "cpu_seconds": 0.75
+        },
+        {
+          "pid": 36712,
+          "private_mib": 63.16,
+          "working_set_mib": 80.89,
+          "cpu_seconds": 0.859375
+        },
+        {
+          "pid": 41664,
+          "private_mib": 62.23,
+          "working_set_mib": 79.98,
+          "cpu_seconds": 0.8125
+        },
+        {
+          "pid": 19328,
+          "private_mib": 61.31,
+          "working_set_mib": 79.54,
+          "cpu_seconds": 0.84375
+        },
+        {
+          "pid": 34820,
+          "private_mib": 61.36,
+          "working_set_mib": 79.4,
+          "cpu_seconds": 0.8125
+        },
+        {
+          "pid": 6192,
+          "private_mib": 61.42,
+          "working_set_mib": 79.57,
+          "cpu_seconds": 0.75
+        },
+        {
+          "pid": 11908,
+          "private_mib": 62.04,
+          "working_set_mib": 79.98,
+          "cpu_seconds": 0.703125
+        }
+      ],
+      "idle_cpu_pct_host": 0.9957,
+      "idle_cpu_sample_seconds": 4.002,
+      "logical_cpus": 20,
+      "gpu_memory": {
+        "status": "PASS",
+        "dedicated_mib": 33.2,
+        "shared_mib": 1.71
+      },
+      "presentation": {
+        "status": "NOT TESTED",
+        "reason": "PresentMon was not requested"
+      },
+      "presentmon_exit": null
+    },
+    "validated-20-repeat": {
+      "status": "PASS",
+      "sessions": 20,
+      "visible_panes": 2,
+      "startup_visible_ms": 1260.68,
+      "first_gpui_callback_ms": 1359.69,
+      "startup_prompts_in_grid_ms": 4487.14,
+      "startup_terminal_roundtrip_ms": 5367.68,
+      "app_idle": {
+        "pid": 6024,
+        "private_mib": 215.33,
+        "working_set_mib": 105.6,
+        "cpu_seconds": 1.984375
+      },
+      "child_idle": [
+        {
+          "pid": 37220,
+          "private_mib": 61.82,
+          "working_set_mib": 79.42,
+          "cpu_seconds": 0.890625
+        },
+        {
+          "pid": 29516,
+          "private_mib": 61.91,
+          "working_set_mib": 79.4,
+          "cpu_seconds": 0.828125
+        },
+        {
+          "pid": 18536,
+          "private_mib": 58.09,
+          "working_set_mib": 75.97,
+          "cpu_seconds": 0.90625
+        },
+        {
+          "pid": 25588,
+          "private_mib": 58.92,
+          "working_set_mib": 76.51,
+          "cpu_seconds": 1.28125
+        },
+        {
+          "pid": 25592,
+          "private_mib": 59.86,
+          "working_set_mib": 78.09,
+          "cpu_seconds": 0.828125
+        },
+        {
+          "pid": 19996,
+          "private_mib": 58.0,
+          "working_set_mib": 75.95,
+          "cpu_seconds": 0.984375
+        },
+        {
+          "pid": 41568,
+          "private_mib": 58.96,
+          "working_set_mib": 76.94,
+          "cpu_seconds": 1.0
+        },
+        {
+          "pid": 22116,
+          "private_mib": 58.25,
+          "working_set_mib": 76.05,
+          "cpu_seconds": 0.890625
+        },
+        {
+          "pid": 34540,
+          "private_mib": 58.45,
+          "working_set_mib": 76.71,
+          "cpu_seconds": 0.953125
+        },
+        {
+          "pid": 31524,
+          "private_mib": 58.84,
+          "working_set_mib": 76.76,
+          "cpu_seconds": 0.890625
+        },
+        {
+          "pid": 29080,
+          "private_mib": 59.96,
+          "working_set_mib": 77.45,
+          "cpu_seconds": 0.984375
+        },
+        {
+          "pid": 2300,
+          "private_mib": 59.84,
+          "working_set_mib": 77.72,
+          "cpu_seconds": 1.0625
+        },
+        {
+          "pid": 11036,
+          "private_mib": 59.44,
+          "working_set_mib": 77.42,
+          "cpu_seconds": 1.078125
+        },
+        {
+          "pid": 45964,
+          "private_mib": 59.57,
+          "working_set_mib": 77.3,
+          "cpu_seconds": 0.890625
+        },
+        {
+          "pid": 39564,
+          "private_mib": 57.68,
+          "working_set_mib": 75.8,
+          "cpu_seconds": 0.96875
+        },
+        {
+          "pid": 44260,
+          "private_mib": 58.66,
+          "working_set_mib": 76.78,
+          "cpu_seconds": 1.015625
+        },
+        {
+          "pid": 16412,
+          "private_mib": 59.49,
+          "working_set_mib": 77.22,
+          "cpu_seconds": 1.0
+        },
+        {
+          "pid": 39892,
+          "private_mib": 61.38,
+          "working_set_mib": 79.11,
+          "cpu_seconds": 0.96875
+        },
+        {
+          "pid": 40552,
+          "private_mib": 62.32,
+          "working_set_mib": 79.77,
+          "cpu_seconds": 0.828125
+        },
+        {
+          "pid": 9252,
+          "private_mib": 61.22,
+          "working_set_mib": 79.46,
+          "cpu_seconds": 0.828125
+        }
+      ],
+      "idle_cpu_pct_host": 0.4483,
+      "idle_cpu_sample_seconds": 4.008,
+      "logical_cpus": 20,
+      "gpu_memory": {
+        "status": "PASS",
+        "dedicated_mib": 26.08,
+        "shared_mib": 1.5
+      },
+      "presentation": {
+        "status": "NOT TESTED",
+        "reason": "PresentMon was not requested"
+      },
+      "presentmon_exit": null
+    },
+    "validated-etw": {
+      "status": "PASS",
+      "sessions": 2,
+      "visible_panes": 2,
+      "startup_visible_ms": 496.8,
+      "first_gpui_callback_ms": 536.17,
+      "startup_prompts_in_grid_ms": 822.77,
+      "startup_terminal_roundtrip_ms": 1099.54,
+      "app_idle": {
+        "pid": 42628,
+        "private_mib": 103.52,
+        "working_set_mib": 66.6,
+        "cpu_seconds": 0.90625
+      },
+      "child_idle": [
+        {
+          "pid": 28680,
+          "private_mib": 60.66,
+          "working_set_mib": 78.71,
+          "cpu_seconds": 0.46875
+        },
+        {
+          "pid": 27568,
+          "private_mib": 60.92,
+          "working_set_mib": 78.77,
+          "cpu_seconds": 0.46875
+        }
+      ],
+      "idle_cpu_pct_host": 0.4285,
+      "idle_cpu_sample_seconds": 4.011,
+      "logical_cpus": 20,
+      "gpu_memory": {
+        "status": "PASS",
+        "dedicated_mib": 26.07,
+        "shared_mib": 1.27
+      },
+      "presentation": {
+        "status": "BLOCKED",
+        "reason": "PresentMon did not emit a CSV"
+      },
+      "presentmon_exit": 6
+    }
+  }
+}

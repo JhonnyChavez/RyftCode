@@ -1,0 +1,9 @@
+Salida del cliente VT comunicada por el propietario en el chat.
+
+VT-INPUT-READY
+VT-BRACKETED PASS
+VT-PRESS PASS
+VT-DRAG PASS
+VT-RELEASE PASS
+
+El propietario confirmó que VT-INPUT-READY apareció en Bloc de notas tras seleccionar con Shift y copiar con Ctrl+Shift+C.

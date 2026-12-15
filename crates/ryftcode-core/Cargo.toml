@@ -1,0 +1,5 @@
+[package]
+name = "ryftcode-core"
+version.workspace = true
+edition.workspace = true
+publish = false

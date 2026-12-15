@@ -1,0 +1,4 @@
+host=Microsoft Windows NT 10.0.26300.0
+Get-FileHash -Algorithm SHA256 -LiteralPath target/g3-opencode-local/release-build/x86_64-pc-windows-msvc/release/ryftcode.exe
+sha256=8F6530F9CF371E7E5B07EA4B4862F51CBB71A62255BB77EC25F93F1CE68148E5
+exit_code=0

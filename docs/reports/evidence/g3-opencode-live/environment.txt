@@ -1,0 +1,13 @@
+Installed virtualization entry points:
+
+Name   : docker.exe
+Source : C:\Program Files\Docker\Docker\resources\bin\docker.exe
+
+
+Local service visibility:
+
+Docker contexts:
+NAME              DESCRIPTION                               DOCKER ENDPOINT                             ERROR
+default           Current DOCKER_HOST based configuration   npipe:////./pipe/docker_engine              
+desktop-linux *   Docker Desktop                            npipe:////./pipe/dockerDesktopLinuxEngine   
+

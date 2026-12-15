@@ -1,0 +1,187 @@
+cargo test --workspace --locked --offline --jobs 4 -- --test-threads=1
+   Compiling ryftcode v0.1.0 (E:\TRABAJOS DEVS\RYFTCODE\crates\ryftcode-app)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.31s
+warning: the following packages contain code that will be rejected by a future version of Rust: proc-macro-error2 v2.0.1
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running unittests src\lib.rs (target\g2-ui-local\debug\build\ryftcode/bd885534c70ea167\out\ryftcode-bd885534c70ea167.exe)
+
+running 19 tests
+test agent::acp::tests::fragmented_utf8_and_multiple_messages ... ok
+test agent::acp::tests::parses_update_and_permission_without_granting ... ok
+test agent::acp::tests::rejects_oversize_truncated_and_invalid_frames ... ok
+test agent::acp::tests::requests_are_structured_and_version_is_strict ... ok
+test agent::opencode::tests::cancel_timeout_closes_unresponsive_transport ... ok
+test agent::opencode::tests::fixture_streams_text_and_confirms_cancellation_through_the_response ... ok
+test agent::opencode::tests::ignores_unknown_updates_and_closes_on_oversized_input_chunks ... ok
+test agent::opencode::tests::incompatible_protocol_and_duplicate_responses_close_the_transport ... ok
+test agent::opencode::tests::permission_lists_declared_paths_without_exposing_raw_data ... ok
+test agent::opencode::tests::reject_only_scope_cannot_be_approved ... ok
+test agent::opencode::tests::timeout_closes_transport_without_granting_pending_permission ... ok
+test agent::opencode::tests::transport_disconnect_prevents_permission_decision_without_reply ... ok
+test agent::opencode::tests::unread_stream_backpressure_closes_instead_of_silently_dropping_events ... ok
+test agent::opencode::tests::unverified_read_cannot_be_approved_and_cancel_is_single_use ... ok
+test agent::windows_stdio::tests::acp_subprocess_fixture ... ok
+test agent::windows_stdio::tests::closing_transport_terminates_owned_subprocess ... ok
+test agent::windows_stdio::tests::stderr_drain_counts_large_input_without_retaining_it ... ok
+test agent::windows_stdio::tests::stderr_metadata_counts_and_saturates ... ok
+test agent::windows_stdio::tests::subprocess_drains_stderr_while_receiving_fragmented_stdout ... ok
+
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+
+     Running unittests src\main.rs (target\g2-ui-local\debug\build\ryftcode/9330081cf1f729e6\out\ryftcode-9330081cf1f729e6.exe)
+
+running 11 tests
+test native::form::tests::inline_name_is_bounded_and_keeps_unicode_when_replacing_a_selection ... ok
+test native::pane::chrome_tests::light_box_junctions_connect_while_other_unicode_uses_shaping ... ok
+test native::pane::input::tests::ime_commit_sends_only_committed_utf8_and_cancellation_sends_nothing ... ok
+test native::workspace::persistence::tests::restoring_nested_splits_preserves_axis_ratio_and_selection ... ok
+test native::workspace::preferences::tests::terminal_settings_validate_limits_and_font_availability ... ok
+test native::workspace::providers::tests::batch_paths_reject_cmd_metacharacters_and_whitespace ... ok
+test native::workspace::providers::tests::provider_catalog_keeps_shell_and_agent_kinds_distinct ... ok
+test native::workspace::providers::tests::rejects_text_and_unbounded_pe_offset ... ok
+test native::workspace::providers::tests::relative_path_entries_are_rejected ... ok
+test native::workspace::view::home::tests::hero_fits_reference_clients_and_scales ... ok
+test native::workspace::view::home::tests::narrow_home_moves_secondary_controls_into_actions ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\g2-ui-local\debug\build\ryftcode-core/349959d2e640a6bf\out\ryftcode_core-349959d2e640a6bf.exe)
+
+running 6 tests
+test agent::tests::expiration_and_cancellation_remove_only_matching_requests ... ok
+test agent::tests::requests_correlate_out_of_order_and_reject_late_or_duplicate_results ... ok
+test agent::tests::unnegotiated_features_are_explicitly_unsupported ... ok
+test layout::tests::mixed_content_shares_layout_without_duplicate_views ... ok
+test layout::tests::moving_views_preserves_terminal_and_keeps_one_writer ... ok
+test layout::tests::nesting_is_bounded_and_resize_is_finite ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\g2-ui-local\debug\build\ryftcode-storage/cebf26d6d98ca918\out\ryftcode_storage-cebf26d6d98ca918.exe)
+
+running 34 tests
+test database::tests::a_fresh_database_migrates_with_fk_and_wal_enabled ... ok
+test database::tests::archived_session_id_cannot_be_reinserted_by_a_stale_snapshot ... ok
+test database::tests::failed_migration_rolls_back_its_ddl_and_version ... ok
+test database::tests::foreign_key_error_rolls_back_workspace_and_layout ... ok
+test database::tests::future_schema_is_rejected_before_writing_wal_or_migrating ... ok
+test database::tests::migration_from_v1_preserves_project_rows_and_adds_indexes ... ok
+test database::tests::preflight_rejects_changed_schema_and_orphaned_rows_without_writing_database ... ok
+test database::tests::reopen_preserves_twenty_sessions_across_tabs_and_nested_splits ... ok
+test database::tests::reopen_returns_interrupted_session_metadata_and_rejects_corrupt_layout ... ok
+test database::tests::storage_schema_excludes_credentials_and_launch_payloads ... ok
+test database::tests::workspace_save_uses_exact_compare_and_swap ... ok
+test layout::tests::corrupt_and_oversized_json_is_rejected ... ok
+test layout::tests::encodes_a_core_tree_with_32_sessions_and_five_levels ... ok
+test layout::tests::excessive_depth_and_invalid_selection_are_rejected ... ok
+test layout::tests::sidebar_defaults_collapsed_and_explicit_layout_values_round_trip ... ok
+test layout::tests::version_one_terminals_reopen_and_version_two_conversations_round_trip ... ok
+test paths::tests::directory_identity_uses_file_identity_and_rejects_files ... ok
+test paths::tests::malformed_lossless_path_is_rejected ... ok
+test paths::tests::paths_preserve_unicode_and_spaces ... ok
+test paths::tests::writer_lock_excludes_another_storage_owner ... ok
+test settings::tests::atomic_replace_failure_keeps_existing_destination ... ok
+test settings::tests::defaults_are_valid_and_private ... ok
+test settings::tests::invalid_toml_never_becomes_defaults_silently ... ok
+test settings::tests::rejects_future_format_and_invalid_bounds ... ok
+test settings::tests::save_replaces_a_complete_prior_document ... ok
+test settings::tests::sidebar_preferences_survive_serialization_and_missing_fields_default_collapsed ... ok
+test settings::tests::unknown_fields_are_rejected ... ok
+test worker::tests::closing_drains_the_bounded_queue_and_rejects_new_requests ... ok
+test worker::tests::concurrent_saves_of_the_same_revision_acknowledge_only_one_write ... ok
+test worker::tests::partial_preferences_survive_reopen_without_overwriting_other_fields ... ok
+test worker::tests::projects_keep_lossless_paths_and_removal_never_touches_the_directory ... ok
+test worker::tests::recovery_stages_a_valid_backup_without_replacing_a_corrupt_primary ... ok
+test worker::tests::registering_an_alias_keeps_project_metadata_and_archive_state ... ok
+test worker::tests::writer_lock_is_exclusive_until_shutdown_finishes ... ok
+
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.32s
+
+     Running tests\writer_process.rs (target\g2-ui-local\debug\build\ryftcode-storage/4906ac33d8795df8\out\writer_process-4906ac33d8795df8.exe)
+
+running 2 tests
+test child_holds_writer_lock_until_released ... ignored, invoked by the independent writer test
+test writer_lock_excludes_independent_process_and_releases_after_shutdown ... 
+running 1 test
+test child_holds_writer_lock_until_released ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.07s
+
+ok
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running unittests src\lib.rs (target\g2-ui-local\debug\build\ryftcode-terminal/769e2be1a3b800f4\out\ryftcode_terminal-769e2be1a3b800f4.exe)
+
+running 6 tests
+test screen::snapshot::tests::fragmented_utf8_truecolor_and_alternate_screen ... ok
+test session::tests::paste_wraps_multiline_text_only_when_requested_and_removes_control_bytes ... ok
+test windows_path::tests::ambiguous_and_long_paths_keep_verbatim_semantics ... ok
+test windows_path::tests::non_unicode_paths_are_not_rewritten ... ok
+test windows_path::tests::short_verbatim_paths_have_readable_equivalent_spelling ... ok
+test windows_path::tests::worker_uses_short_spelling_only_after_verifying_directory ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\conpty.rs (target\g2-ui-local\debug\build\ryftcode-terminal/301b0be3532d3eaa\out\conpty-301b0be3532d3eaa.exe)
+
+running 13 tests
+test canonical_project_directory_uses_safe_readable_powershell_path ... ok
+test configured_scrollback_bounds_retained_history ... ok
+test ctrl_c_interrupts_the_command_without_stopping_the_shell ... ok
+test fixture_reaches_the_grid_and_worker_reports_its_exit ... ok
+test independent_powershells_resize_and_receive_concurrent_commands ... ok
+test installed_pwsh_round_trip ... ignored, requires RYFTCODE_G0_PWSH to point to an installed PowerShell 7 executable
+test invalid_spawn_oversized_input_and_force_kill ... ok
+test literal_search_selects_output_without_interpreting_regex_metacharacters ... ok
+test powershell_input_to_snapshot_latency ... ignored, local timing sample; run without a concurrent build or stress check
+test scrollback_retains_all_stress_lines_after_exit ... ok
+test session_start_in_uses_validated_working_directory_and_orders_process_events ... ok
+test stop_is_delivered_when_the_input_queue_is_full ... ok
+test twenty_sessions_stay_live_and_exit ... ignored, starts 20 native shells; run explicitly for the G0 load check
+
+test result: ok. 10 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 10.03s
+
+     Running tests\interaction.rs (target\g2-ui-local\debug\build\ryftcode-terminal/f563aafbc93398ea\out\interaction-f563aafbc93398ea.exe)
+
+running 5 tests
+test installed_codex_interactive_transport ... ignored, requires an installed and authenticated RYFTCODE_G0_CODEX
+test native_vt_client_receives_bracketed_paste_and_mouse ... ignored, requires RYFTCODE_G0_PYTHON with a Windows Python executable
+test native_vt_composer_recovers_after_consecutive_interrupts ... ignored, requires RYFTCODE_G0_PYTHON with a Windows Python executable
+test paste_normalizes_multiline_input_for_a_real_conpty_child ... ok
+test selection_remains_available_after_a_completed_process ... ok
+
+test result: ok. 2 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+     Running tests\lifecycle.rs (target\g2-ui-local\debug\build\ryftcode-terminal/10bff1fb0a07800c\out\lifecycle-10bff1fb0a07800c.exe)
+
+running 1 test
+test partial_start_and_shutdown_release_process_tree_and_handles ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.90s
+
+   Doc-tests ryftcode
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ryftcode_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ryftcode_storage
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests ryftcode_terminal
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit_code=0
