@@ -1,6 +1,7 @@
 use super::*;
 mod components;
 mod home;
+pub(super) use home::RecentFilter;
 mod tree;
 
 pub(super) fn control(
@@ -211,14 +212,6 @@ impl Workspace {
                     .size(px(32.))
                     .bg(section(self.sidebar_visible && self.archive.shown))
                     .on_click(cx.listener(|view, _, _, cx| view.show_archive(cx))),
-            )
-            .child(
-                icon_button("activity-settings", "settings", "Settings")
-                    .size(px(32.))
-                    .mb_2()
-                    .on_click(cx.listener(|view, _, window, cx| {
-                        view.run_command(Command::SettingsCenter, window, cx);
-                    })),
             )
     }
 
@@ -436,6 +429,13 @@ impl Workspace {
                                     .focus(|style| style.bg(rgb(HOVER)))
                                     .tooltip(tooltip(title.clone()))
                                     .on_click(cx.listener(move |view, _, window, cx| {
+                                        if view.memory_write_pending() {
+                                            return;
+                                        }
+                                        if view.memory_is_open() {
+                                            view.close_form(window, cx);
+                                        }
+                                        view.settings_page = None;
                                         view.layout.select_tab(id);
                                         view.show_home = false;
                                         view.focus_active(window, cx);
@@ -478,34 +478,62 @@ impl Workspace {
             } else {
                 div().flex_1()
             })
-            .children((!self.show_home || self.sidebar_is_visible()).then(|| {
-                icon_button(
-                    "toggle-sidebar",
-                    "sidebar",
-                    if self.sidebar_is_visible() {
-                        "Hide sidebar (Ctrl+Shift+E)"
-                    } else {
-                        "Show sidebar (Ctrl+Shift+E)"
-                    },
-                )
-                .track_focus(&self.toolbar_focus)
-                .on_key_down(cx.listener(|view, event: &KeyDownEvent, window, cx| {
-                    if event.keystroke.key == "escape" {
-                        view.focus_active(window, cx);
-                        cx.stop_propagation();
-                    }
-                }))
-                .on_click(cx.listener(
-                    |view, event: &gpui::ClickEvent, window, cx| {
-                        view.set_sidebar_visible(!view.sidebar_is_visible());
-                        if event.mouse_position().is_some() {
+            .children(
+                (self.settings_page.is_none()
+                    && !self.memory_is_open()
+                    && (!self.show_home || self.sidebar_is_visible()))
+                .then(|| {
+                    icon_button(
+                        "toggle-sidebar",
+                        "sidebar",
+                        if self.sidebar_is_visible() {
+                            "Hide sidebar (Ctrl+Shift+E)"
+                        } else {
+                            "Show sidebar (Ctrl+Shift+E)"
+                        },
+                    )
+                    .track_focus(&self.toolbar_focus)
+                    .on_key_down(cx.listener(|view, event: &KeyDownEvent, window, cx| {
+                        if event.keystroke.key == "escape" {
                             view.focus_active(window, cx);
+                            cx.stop_propagation();
                         }
-                        cx.notify();
-                    },
-                ))
+                    }))
+                    .on_click(cx.listener(
+                        |view, event: &gpui::ClickEvent, window, cx| {
+                            view.set_sidebar_visible(!view.sidebar_is_visible());
+                            if event.mouse_position().is_some() {
+                                view.focus_active(window, cx);
+                            }
+                            cx.notify();
+                        },
+                    ))
+                }),
+            )
+            .children(
+                (self.settings_page.is_none()
+                    && !self.memory_is_open()
+                    && !self.show_home
+                    && active.is_some())
+                .then(|| self.toolbar(cx)),
+            )
+            .children(self.show_activity.then(|| {
+                icon_button("top-settings", "settings", "Settings")
+                    .bg(rgb(if self.settings_page.is_some() {
+                        SELECTED
+                    } else {
+                        bar
+                    }))
+                    .on_click(cx.listener(|view, _, window, cx| {
+                        if view.memory_write_pending() {
+                            return;
+                        }
+                        if view.memory_is_open() {
+                            view.close_form(window, cx);
+                        }
+                        view.run_command(Command::SettingsCenter, window, cx);
+                    }))
             }))
-            .children((!self.show_home && active.is_some()).then(|| self.toolbar(cx)))
             .children(unified.then(|| Self::caption_buttons(window.is_maximized(), cx)))
     }
 
@@ -727,7 +755,7 @@ impl Workspace {
 
     fn form_overlay(&self, cx: &Context<Self>) -> Option<AnyElement> {
         if self.memory_is_open() {
-            return Some(self.memory_overlay(cx));
+            return None;
         }
         if let Some(overlay) = self.refined_form_overlay(cx) {
             return Some(overlay);
@@ -744,6 +772,7 @@ impl Workspace {
                 FormAction::RenameProject(_) => "Project name",
                 FormAction::SearchProjects => "Project name or path",
                 FormAction::SearchSessions => "Session name",
+                FormAction::SearchSettings => "Preference or category",
                 FormAction::SearchArchive => "Archived session name",
                 FormAction::ReviewFind(_) => "Search text",
                 FormAction::SidebarSettings => "Sidebar width (logical px)",
@@ -760,6 +789,7 @@ impl Workspace {
                 FormAction::RenameProject(_) => "Name",
                 FormAction::SearchProjects => "All projects",
                 FormAction::SearchSessions => "All sessions",
+                FormAction::SearchSettings => "All preferences",
                 FormAction::SearchArchive => "All archived sessions",
                 FormAction::ReviewFind(_) => "Enter a search term",
                 FormAction::SidebarSettings => "248",
@@ -815,6 +845,7 @@ impl Workspace {
                                     FormAction::RenameProject(_) => "Rename project",
                                     FormAction::SearchProjects => "Find projects",
                                     FormAction::SearchSessions => "Find sessions",
+                                    FormAction::SearchSettings => "Search preferences",
                                     FormAction::SearchArchive => "Find archived sessions",
                                     FormAction::ReviewFind(_) => "Find in review panel",
                                     FormAction::SidebarSettings => "Sidebar settings",
@@ -940,6 +971,7 @@ impl Workspace {
                                             | FormAction::RenameProject(_) => "Save",
                                             FormAction::SearchProjects
                                             | FormAction::SearchSessions
+                                            | FormAction::SearchSettings
                                             | FormAction::SearchArchive
                                             | FormAction::ReviewFind(_) => "Find",
                                             FormAction::SidebarSettings => "Save",
@@ -975,7 +1007,8 @@ impl Render for Workspace {
                 px(height as f32 / scale),
             ))
         });
-        let sidebar_visible = self.sidebar_is_visible();
+        let utilities_open = self.settings_page.is_some() || self.memory_is_open();
+        let sidebar_visible = !utilities_open && self.sidebar_is_visible();
         let sidebar_total = if sidebar_visible {
             self.sidebar_width + DIVIDER_HIT_SIZE
         } else {
@@ -994,7 +1027,11 @@ impl Render for Workspace {
         };
         let height = (drawable.height - TITLEBAR_HEIGHT - footer).max(px(0.));
         let active_tab = self.layout.active_tab();
-        let center = if self.show_home {
+        let center = if self.memory_is_open() {
+            self.memory_page(cx)
+        } else if self.settings_page.is_some() {
+            self.settings_center(width, cx)
+        } else if self.show_home {
             self.home(width, height, window, cx)
         } else if let Some(tab) = active_tab {
             if let Some(pane) = tab

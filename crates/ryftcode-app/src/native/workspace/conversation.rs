@@ -23,6 +23,7 @@ pub(super) struct Conversation {
     list: Option<gpui::ListState>,
     ready: bool,
     model: Option<String>,
+    context_visible: bool,
     mode: Option<String>,
     active: Option<TurnId>,
     next_turn: u64,
@@ -451,18 +452,38 @@ impl Workspace {
             .p_3()
             .gap_2()
             .child(
-                div().text_color(rgb(TEXT)).child(
-                    conversation
-                        .and_then(|entry| entry.metadata.as_ref())
-                        .map_or("OpenCode conversation", |metadata| metadata.title.as_str())
-                        .to_owned(),
-                ),
+                div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
+                    .child(
+                        div()
+                            .min_w_0()
+                            .flex_1()
+                            .truncate()
+                            .text_color(rgb(TEXT))
+                            .child(
+                                conversation
+                                    .and_then(|entry| entry.metadata.as_ref())
+                                    .map_or("OpenCode conversation", |metadata| {
+                                        metadata.title.as_str()
+                                    })
+                                    .to_owned(),
+                            ),
+                    )
+                    .children(conversation.is_some().then(|| {
+                        view::control(("conversation-context", id.0), "Context")
+                            .tooltip(tooltip("Show or hide session context"))
+                            .on_click(cx.listener(move |view, _, _, cx| {
+                                if let Some(entry) = view.conversations.get_mut(&id) {
+                                    entry.context_visible = !entry.context_visible;
+                                    cx.notify();
+                                }
+                            }))
+                    })),
             )
             .child(
                 div()
-                    .flex()
-                    .flex_wrap()
-                    .gap_2()
                     .text_size(px(12.))
                     .text_color(rgb(MUTED))
                     .child(if ready {
@@ -471,17 +492,29 @@ impl Workspace {
                         "Connecting…"
                     } else {
                         "Disconnected"
-                    })
-                    .children(
-                        conversation
-                            .and_then(|entry| entry.mode.as_ref())
-                            .map(|mode| div().child(format!("Mode · {mode}"))),
-                    )
-                    .children(
-                        conversation
-                            .and_then(|entry| entry.model.as_ref())
-                            .map(|model| div().truncate().child(format!("Model · {model}"))),
-                    ),
+                    }),
+            )
+            .children(
+                conversation
+                    .filter(|entry| entry.context_visible)
+                    .map(|entry| {
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .gap_2()
+                            .p_2()
+                            .rounded_sm()
+                            .bg(rgb(RAISED))
+                            .text_size(px(12.))
+                            .text_color(rgb(TEXT))
+                            .child("Agent: OpenCode ACP")
+                            .child(format!(
+                                "Model: {}",
+                                entry.model.as_deref().unwrap_or("N/A")
+                            ))
+                            .child(format!("Mode: {}", entry.mode.as_deref().unwrap_or("N/A")))
+                            .child("Context usage: N/A")
+                    }),
             )
             .child(messages)
             .children(

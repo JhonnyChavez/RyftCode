@@ -35,3 +35,4 @@ credentials.json
 *.dmp
 *.log
 __pycache__/
+/RYFTCODE-CODEX-INTELLIGENCE-NEXT

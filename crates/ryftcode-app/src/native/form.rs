@@ -19,6 +19,7 @@ pub(super) enum FormAction {
     RenameProject(ProjectId),
     SearchProjects,
     SearchSessions,
+    SearchSettings,
     SearchArchive,
     ReviewFind(ryftcode_core::DocumentId),
     SidebarSettings,
@@ -185,6 +186,7 @@ impl Workspace {
             cx.stop_propagation();
             return;
         }
+        let memory_has_second_field = self.memory_has_second_field();
         let Some(form) = &mut self.form else { return };
         let key = &event.keystroke;
         match key.key.as_str() {
@@ -199,7 +201,11 @@ impl Workspace {
             }
             "enter" if form.marked.is_empty() => self.submit_form(win, cx),
             "tab" => {
-                let count = form.field_count();
+                let count = if form.action == FormAction::Memory && !memory_has_second_field {
+                    1
+                } else {
+                    form.field_count()
+                };
                 let change = if key.modifiers.shift { count - 1 } else { 1 };
                 form.active = (form.active + change) % count;
                 form.select_all = true;

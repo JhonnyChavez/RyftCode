@@ -160,3 +160,31 @@ Capturas objetivo en `docs/reports/evidence/g3-ui/`: hub, nueva sesión, menú p
 ## 16. Fuera de alcance y gates
 
 G3 no incluye orquestación DAG, edición completa, LSP, extensiones, cloud obligatorio, updater ni sandbox fuerte de producto. G4/G5 se conservan. La matriz de permisos real y contraste independiente siguen bloqueados. No levantar SEC-G1-001 por scan local, hash o pruebas. No abrir nuevo candidato sin criterios y autorización; no desactivar Defender, exclusiones ni recuperar cuarentena. Reutilizar laboratorio ya preparado, no crear otro. G3-02 sigue después del hito real OpenCode según ADR 0005. Desarrollo de revisión y UI independiente en paralelo no equivale a aprobación técnica. Ver roadmap y prompt de ejecución incluidos.
+
+## G3-UX-R6
+
+**Revisión 1.2 propuesta por R6.0.** Las secciones anteriores conservan la referencia histórica. Esta revisión precisa la dirección de las superficies R6 y entra en implementación con aprobación del propietario. Los IDs oficiales, condiciones de ADR 0005/0006/0007/0008 y SEC-G1-001 siguen vigentes. [Auditoría](reports/G3-UX-R6-AUDIT.md) · [Propuestas y secuencia](reports/G3-UX-R6-IMPLEMENTATION.md)
+
+### Sistema de diseño y shell
+
+Aplicar los tokens de §3 a partir de `native/theme.rs`, que hoy conserva variantes con distintos usos. Canvas #0A0A0A para la interfaz R6, panel #171717, Control #242424 y Selected #343434. El PTY conserva su propio fondo y paleta ANSI. Mantener Inter para interfaz, Azeret Mono Regular para terminal/código y el wordmark geométrico original. Usar naranja en enfoque, marca y acción primaria. Usar texto oscuro sobre el botón naranja. Diferenciar espera de entrada mediante azul #38BDF8 y aprobación mediante ámbar #F59E0B, con estado textual o icono accesible.
+
+Reutilizar GPUI para botones, tooltips, selectores, menús, búsqueda, pestañas, diálogos, toggles, divisores, árboles, scroll y estados. Usar iconografía Lucide compatible solo con procedencia y licencia registradas o activos propios existentes. Objetivo de contraste de texto normal 4.5:1. Orden de foco determinista. Cada icono funcional ofrece tooltip, nombre accesible y atajo cuando exista. Si faltan píxeles lógicos, mover acciones secundarias a overflow conservando su disponibilidad por teclado.
+
+El shell mantiene la decoración Win32 por defecto y el título unificado como opción sujeta a aceptación R5. Menú, barra, atajos y paleta comparten comando, disponibilidad y handler. Hub y Nueva sesión tienen destinos separados. Abrir Hub, seleccionar proyecto/modelo o restaurar layout conserva sesiones y procesos. Cambiar a un layout compacto puede ocultar panes sin reiniciar sus procesos ni alterar su identidad.
+
+### Hub, conversación y revisión
+
+Hub presenta proyectos, búsqueda, recientes, activas, restauradas y acceso a Archive. Toda fila conserva la identidad registrada. Desvincular un proyecto conserva la carpeta física y los procesos. La confirmación identifica metadatos y memorias de proyecto/módulo que elimina. Nueva sesión conserva el compositor centrado. Conversation muestra agente, modelo, modo y razonamiento solo según capacidades. Terminal muestra shell/CLI, perfil y lanzamiento local. Adjuntos solo mediante contrato soportado y acción explícita.
+
+Conversation reserva el espacio del compositor fuera del scroll del historial. Streaming incremental, Markdown nativo, copia de bloques, herramientas expandibles, permisos y cancelación ganan presentación guiada por eventos normalizados. Archivos modificados y atribución se muestran cuando existen datos correlacionados. El Context Inspector presenta tokens por tipo y distingue acumulado de ocupación actual. Valores desconocidos se muestran como N/A. Mantener contexto local y uso de Memory explícitos.
+
+Review conserva un panel inicial de 220–280 px lógicos, con diseño adaptable por ancho disponible. El grupo y la ruta identifican la selección. El conteo corresponde a rutas únicas observadas y el aviso de cobertura parcial sigue visible. La barra ofrece anterior/siguiente y posición «Cambio n de N» derivada del documento, modos unificado/paralelo, búsqueda, actualización, visibilidad de paneles, terminal inferior y overflow. Los gutters permanecen fijos. Diff paralelo conserva scroll vertical común y horizontal por columna. El wrap configurable requiere medir filas, mantener alineación y validar listas grandes. Código y Git siguen en modo lectura.
+
+### Settings Center y capacidades
+
+Destino dedicado con navegación lateral y búsqueda. En ancho estrecho, pasar de categorías a detalle por navegación. Cada preferencia activa requiere ID estable, tipo, valor inicial, validación, persistencia, alcance, efecto y reset. La primera entrega conecta el backend existente para apariencia de sidebar, terminal y notificaciones. Los destinos Memory y Agents reutilizan datos locales. El resto se activa cuando existe backend verificado. [Matriz de contratos](reports/G3-UX-R6-SETTINGS-MATRIX.md)
+
+Usar proveedores y modelos negociados por el adaptador. La detección local no acredita autenticación. Los secretos propios requieren almacén seguro del sistema operativo. MCP necesita un contrato y autorización para ejecutar servidores. Skills integra el ecosistema externo en G4-I10 bajo ADR 0008. Memory conserva ámbitos, revisión y CAS. La selección y el uso de memoria en un agente requieren consentimiento y alcance explícito.
+
+La revisión de UI/UX de R6 requiere aprobación expresa del propietario. La aceptación combina el protocolo manual, regresiones, medición reproducible y candidato identificado. OpenCode ACP real precede a Codex App Server. La validación local y el contraste independiente son comprobaciones distintas. [Matriz manual](reports/G3-UX-R6-MANUAL-ACCEPTANCE.md)

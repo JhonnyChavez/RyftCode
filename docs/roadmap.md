@@ -108,6 +108,23 @@ P1 solo puede diferirse con aprobación documentada. Ningún P1 elimina un crite
 
 **G3-UI-R5 · PENDING.** Prioridad P0 en G3-UI-01/02/03/04. Hub con búsqueda integrada, acceso único de cuadrícula y preferencia lateral aislada por contexto. Barra unificada optativa con recuperación por decoración de Windows. La validación física, el contraste del candidato y las tareas restantes de G3-UI-10 conservan sus criterios previos. [Informe R5](reports/G3-UI-R5-NATIVE-SHELL.md).
 
+### G3-UX-R6 · Experiencia de producto
+
+R6.0 entrega auditoría, propuesta de especificación y matriz de preferencias. El propietario aprobó la dirección visual de las cuatro propuestas y autorizó R6.1–R6.4. La matriz física y la aprobación final siguen PENDING. R6.5–R6.7 conservan sus dependencias y alcance. Estas entregas auxiliares refinan las tareas vigentes y conservan el gate G3-08, las prioridades de R5/Memory y la secuencia de ADR 0005. [Auditoría](reports/G3-UX-R6-AUDIT.md) · [Propuestas](reports/G3-UX-R6-IMPLEMENTATION.md)
+
+| ID auxiliar | Tareas relacionadas | Entrega |
+|---|---|---|
+| G3-UX-R6.0 | G3-UI-01 a G3-UI-12 | Auditoría, navegación, matriz, propuesta visual y revisión de propietario |
+| G3-UX-R6.1 | G3-UI-02/03/09/10 | Tokens y componentes GPUI reutilizables |
+| G3-UX-R6.2 | G3-UI-01/02/03/04 | Shell, Hub, inicio y navegación |
+| G3-UX-R6.3 | G3-05a/b/c, G3-07a/b, G3-UI-10/12 | Toolbar, Changes, visores y terminal inferior |
+| G3-UX-R6.4 | G2-08, G3-UI-09 | Settings y backend existente |
+| G3-UX-R6.5 | G3-03/04/05d, G3-UI-05/06/07/08/10 | Conversation y oferta de capacidades negociadas |
+| G3-UX-R6.6 | G3-I04 y G3-UI-11 | Memory y Context según datos reales. Skills sigue en G4-I10 y MCP sujeto a su alcance. |
+| G3-UX-R6.7 | G3-08 | Pruebas comparables y aceptación UI en la ventana autorizada |
+
+**Product Experience · R6.1–R6.7 PENDING.** Release Windows x64, 130 pruebas principales, cuatro optativas y 32 capturas locales del hash autorizado. La matriz registra el fallo de Escape en Review, las verificaciones físicas abiertas y la aceptación visual pendiente. Proveedores, MCP y Skills mantienen sus dependencias. [Informe](reports/G3-UX-R6-PRODUCT-EXPERIENCE.md).
+
 ### Intelligence Foundation · Extensión condicionada de G3
 
 La [especificación Intelligence](RYFTCODE-INTELLIGENCE-MASTER-SPEC.md) complementa UI/UX. [ADR 0007](adr/0007-independent-intelligence.md) ratifica implementaciones originales en Rust y excluye integrar Command Code. G3-I01–I04 son auxiliares P1 y preservan los requisitos de G3-08. R5 y OpenCode primero, Codex App Server después. La [propuesta consolidada](ROADMAP-INTELLIGENCE-CONSOLIDADO.md) conserva la procedencia del cambio.
@@ -120,6 +137,8 @@ La [especificación Intelligence](RYFTCODE-INTELLIGENCE-MASTER-SPEC.md) compleme
 | G3-I04 | G3-05 | G3-I02 y Settings R5 | Crear, editar, activar, desactivar, filtrar, previsualizar y borrar. Confirmar persistencia, errores y foco en la ventana autorizada. |
 
 [Resultados y criterios pendientes](reports/G3-INTELLIGENCE-FOUNDATION.md).
+
+**Consolidación r1.1 · G3-05/07/08.** Revisar procedencia del árbol Git actual, aplicar correcciones puntuales, preparar fuentes para contraste independiente y mantener la matriz física R5/Memory y OpenCode. Conservar el alcance condicionado y la secuencia de ADR 0005. La [decisión de interoperabilidad](adr/0008-skills-interoperability.md) y la sección 15 de la especificación asignan los refinamientos futuros a sus IDs existentes. [Informe de integración](reports/G3-INTELLIGENCE-R2-INTEGRATION.md).
 
 ### Secuencia de ejecución (sprints por resultados, no fechas prometidas)
 
@@ -159,10 +178,31 @@ Conservar G4-01 a G4-06, DAG/scheduler/perfiles/worktrees/revisión y gate. Los 
 | G4-I07 | C | G4-01/02/03 + I04 | P0 | Goals, Plan Review y Team contracts; DAG, mensajes, presupuesto, evidencia, cancelación |
 | G4-I08 | C | G4-04 + I05/I07 | P0 | Checkpoints/forks de cambios, revisión/restore con CAS y consentimiento, sin pérdida de dirty tree |
 | G4-I09 | C | G4-05 + I06/I07/I08 | P0 | UI nativa contextual de Teams/Goals/Memory/Plan, tareas supervisadas, no métricas falsas |
-| G4-I10 | D | I01/I04 | P1 | Agent Skills discovery/carga controlada y MCP cliente opt-in con allowlists y schemas; hooks declarativos |
+| G4-I10 | D | I01/I04 | P1 | Gestor nativo interoperable con skills.sh y Agent Skills. Importación revisada, carga contextual y gestión local. MCP opt-in con allowlists, esquemas y hooks declarativos. |
 | G4-I11 | Gate | I01–I09 + G4-05 | P0 | Corpus de evals, comparación misma tarea/modelo, pruebas adversariales, E2E, seguridad y performance; I10 o diferimiento aprobado |
 
 Cuando se apruebe la extensión, G4-06 incorpora I11 sin eliminar sus criterios originales. Si se mantiene el alcance histórico, registrar decisión explícita sobre qué nuevas tareas se difieren; no presentar el runtime propio como terminado. Ninguna nueva dependencia debe permitir saltarse G3-08.
+
+### Refinamientos de ingeniería e interoperabilidad (15/12/2026)
+
+La revisión 1.1 de Intelligence Master Spec §15 amplía criterios dentro de IDs existentes, no crea gates nuevos. Se conserva ADR 0007: Command Code no es dependencia; skills.sh es el ecosistema de habilidades externo. G3-I01–I03 tienen PASS automatizado y G3-I04 aceptación física BLOCKED según Intelligence Foundation (122+4 pruebas históricas; sin release integrado nuevo). No reimplementar ni confundir con aceptación de G3.
+
+| Padre existente | Refinamiento | Evidencia / alcance |
+|---|---|---|
+| G3-08 y G3-05/07 | Consolidación de procedencia, CI independiente y regresiones | Revisión de HEAD y árbol local, manifiesto, pruebas dirigidas a Unicode/scroll/restore/cancel; no upload/commit/run sin autorización; R5+Memory y OpenCode pendientes |
+| G4-I02 | File Intelligence | Índice derivado incremental dirty tree, scope y revisiones, búsqueda textual primero; embeddings futuros sujetos a evaluación |
+| G4-I03 | Gateway | Capacidades, auth y streaming verificados; payload/usage/coste con límites y N/A |
+| G4-I04 | Agent Host/Lazy Runtime/Journal | ADR comparativo hijo vs librería, inicio diferido, IPC acotado, caída y replay sin ejecución |
+| G4-I06 | Decision Engine | Reglas primero, clasificación/abstención y propuestas de memoria revisables; no autoridad de permisos |
+| G4-I07 | Continuation Engine | Continuidad opt-in con evidencia y presupuesto; stop al cancelar/esperar/no progreso |
+| G4-I08 | Recuperación | Journal transaccional, checkpoint/CAS, sin reejecución ciega |
+| G4-I09 | Workbench | Vistas contextuales sobre paneles existentes; no otro rediseño |
+| G4-I10 | Skills.sh | Catálogo externo, import local/URL aprobada, manager GPUI, SKILL.md, revisión por digest, offline; sin catálogo propio ni dependencia Node obligatoria; API OIDC por validar |
+| G4-I11 | RyftCode Bench | Corpus propio, evidencia independiente, comparaciones reproducibles y pruebas de seguridad |
+| G5-01/03/04/05/06 | Release Engineering | Paquetes nativos, firma, SBOM, procedencia, rollback compatible, soporte; updater sólo tras aprobación |
+| G6-I01/I02 | Investigación | Clasificador propio, embeddings/optimización medidos, no pesos ni servicios Command Code |
+
+Los refinamientos G4–G6 siguen propuestos para sus fases. Autorización de la dirección documental no es GO de ejecución. G3 no espera el desarrollo de Skills.
 
 ## G5 — Production v1.0
 | ID | Depende | Tarea | Criterio de aceptación |

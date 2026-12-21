@@ -16,6 +16,13 @@ const PROJECT_ROW_HEIGHT: f32 = 32.;
 const HOME_EDGE: f32 = 12.;
 const COMPOSER_CONTROL: Pixels = px(32.);
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(in crate::native::workspace) enum RecentFilter {
+    All,
+    Active,
+    Restored,
+}
+
 fn project_color(identifier: &str) -> u32 {
     const COLORS: [u32; 6] = [0x775341, 0x49665F, 0x5E5A78, 0x745963, 0x52657A, 0x746B48];
     let hash = identifier.bytes().fold(0_u32, |hash, byte| {
@@ -37,7 +44,7 @@ fn matches_recent(
 fn hero(width: f32, height: f32) -> Hero {
     let width = (width * 0.58).clamp(720., 900.).min((width - 32.).max(0.));
     let compact = width < 550.;
-    let composer_height = if compact { 110. } else { 122. };
+    let composer_height = if compact { 116. } else { 148. };
     let wordmark_gap = (height * 0.072).clamp(16., 46.);
     let project_gap = (height * 0.052).clamp(12., 34.);
     let controls_height = wordmark_gap + composer_height + project_gap + PROJECT_ROW_HEIGHT;
@@ -209,9 +216,9 @@ impl Workspace {
                     }))
                     .child(if placeholder {
                         if multiline {
-                            "Write a conversation draft…"
+                            "What would you like to work on?"
                         } else {
-                            "Name the terminal session…"
+                            "Name this terminal (optional)"
                         }
                         .to_owned()
                     } else {
@@ -308,30 +315,35 @@ impl Workspace {
             .on_click(
                 cx.listener(|view, _, w, cx| view.toggle_home_picker(HomePicker::Actions, w, cx)),
             );
+        let show_modes = !metrics.compact && metrics.composer_height >= 122.;
         let controls = div()
             .flex()
             .items_center()
             .min_w_0()
             .gap_1()
             .child(actions)
-            .child(self.selector(
-                "kind",
-                HomePicker::Kind,
-                kind.into(),
-                "Session type".into(),
-                cx,
-            ))
+            .children((!show_modes).then(|| {
+                self.selector(
+                    "kind",
+                    HomePicker::Kind,
+                    kind.into(),
+                    "Session type".into(),
+                    cx,
+                )
+            }))
             .children(self.home_conversation.then(|| {
-                let status = if self.conversation_program().is_some() {
-                    "OpenCode · Model and mode N/A"
-                } else {
-                    "OpenCode unavailable"
-                };
+                let available = self.conversation_program().is_some();
                 div()
+                    .flex()
+                    .items_center()
+                    .gap_2()
                     .min_w_0()
-                    .truncate()
-                    .text_color(rgb(MUTED))
-                    .child(status)
+                    .overflow_hidden()
+                    .child(div().truncate().child(if available {
+                        "OpenCode"
+                    } else {
+                        "OpenCode unavailable"
+                    }))
             }))
             .children((!self.home_conversation).then(|| {
                 self.selector(
@@ -357,8 +369,55 @@ impl Workspace {
                 )
                 .max_w(px(120.))
             }))
-            .child(div().flex_1())
+            .child(div().flex_1().min_w_0())
+            .children(self.home_conversation.then(|| {
+                control(
+                    "configure-home-provider",
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap_1()
+                        .child(icon("settings", MUTED))
+                        .children((!metrics.compact).then_some("Provider settings")),
+                )
+                .tooltip(tooltip("Open provider configuration"))
+                .on_click(cx.listener(|view, _, window, cx| {
+                    view.open_shell_settings(window, cx);
+                    view.settings_query.clear();
+                    view.settings_page = Some(super::components::PROVIDERS_SETTINGS_PAGE);
+                }))
+            }))
             .child(self.launch_button(cx));
+        let modes =
+            div()
+                .flex()
+                .gap_1()
+                .child(
+                    control("home-mode-conversation", "Conversation")
+                        .bg(rgb(if self.home_conversation {
+                            SHELL_SELECTED
+                        } else {
+                            SHELL_CONTROL
+                        }))
+                        .on_click(cx.listener(|view, _, window, cx| {
+                            view.choose_conversation_mode(window, cx)
+                        })),
+                )
+                .child(
+                    control("home-mode-terminal", "Terminal")
+                        .bg(rgb(if self.home_conversation {
+                            SHELL_CONTROL
+                        } else {
+                            SHELL_SELECTED
+                        }))
+                        .on_click(cx.listener(|view, _, window, cx| {
+                            view.home_conversation = false;
+                            view.home_kind_selected = true;
+                            view.home_selection.picker = None;
+                            view.name_focus.focus(window);
+                            cx.notify();
+                        })),
+                );
         let composer = div()
             .w_full()
             .h(px(metrics.composer_height))
@@ -371,6 +430,7 @@ impl Workspace {
             .bg(rgb(COMPOSER))
             .border_1()
             .border_color(rgb(BORDER))
+            .children(show_modes.then_some(modes))
             .child(self.name_field(window, cx))
             .child(controls);
         let project_button = self.selector(
@@ -478,18 +538,27 @@ impl Workspace {
             .sessions
             .entries()
             .filter(|(id, entity)| {
-                matches_recent(
-                    self.projects.selected,
-                    self.projects.session_projects.get(id).copied(),
-                    &query,
-                    &entity.read(cx).name,
-                )
+                let included = match self.hub_filter {
+                    RecentFilter::All => true,
+                    RecentFilter::Active => SessionManager::status(entity, cx).active(),
+                    RecentFilter::Restored => entity.read(cx).recovered,
+                };
+                included
+                    && matches_recent(
+                        self.projects.selected,
+                        self.projects.session_projects.get(id).copied(),
+                        &query,
+                        &entity.read(cx).name,
+                    )
             })
             .collect::<Vec<_>>();
         let conversations: Vec<_> = self
             .conversations
             .iter()
             .filter_map(|(&id, conversation)| {
+                if self.hub_filter != RecentFilter::All {
+                    return None;
+                }
                 let metadata = conversation.metadata.as_ref()?;
                 matches_recent(
                     self.projects.selected,
@@ -655,6 +724,28 @@ impl Workspace {
             .min_w_0()
             .flex_1()
             .child(search)
+            .child(
+                div().flex().flex_wrap().gap_1().children(
+                    [
+                        (RecentFilter::All, "Recent"),
+                        (RecentFilter::Active, "Active terminals"),
+                        (RecentFilter::Restored, "Restored terminals"),
+                    ]
+                    .into_iter()
+                    .map(|(filter, label)| {
+                        control(label, label)
+                            .bg(rgb(if self.hub_filter == filter {
+                                SHELL_SELECTED
+                            } else {
+                                SHELL_CONTROL
+                            }))
+                            .on_click(cx.listener(move |view, _, _, cx| {
+                                view.hub_filter = filter;
+                                cx.notify();
+                            }))
+                    }),
+                ),
+            )
             .child(
                 div()
                     .mt_3()

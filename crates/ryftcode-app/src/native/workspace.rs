@@ -52,6 +52,17 @@ fn presentation_path(path: &Path) -> String {
         .into_owned()
 }
 
+// Keep graphical acceptance runs apart from the normal SQLite profile.
+const VALIDATION_DIR_ENV: &str = "RYFTCODE_G3_VALIDATION_DIR";
+
+fn validation_storage_root(path: PathBuf) -> Option<PathBuf> {
+    (path.is_absolute()
+        && !path
+            .components()
+            .any(|part| part == std::path::Component::ParentDir))
+    .then(|| path.join("g3-validation-storage"))
+}
+
 #[derive(Clone, Copy)]
 enum Divider {
     Sidebar,
@@ -109,6 +120,25 @@ impl SidebarContext {
 #[cfg(test)]
 mod navigation_tests {
     use super::*;
+
+    #[test]
+    fn validation_storage_uses_its_own_directory_and_rejects_ambiguous_paths() {
+        assert_eq!(
+            validation_storage_root(PathBuf::from(r"C:\fixtures")),
+            Some(PathBuf::from(r"C:\fixtures\g3-validation-storage"))
+        );
+        for path in [
+            "",
+            "relative",
+            r"C:drive-relative",
+            r"C:\fixtures\..\profile",
+        ] {
+            assert!(
+                validation_storage_root(PathBuf::from(path)).is_none(),
+                "{path}"
+            );
+        }
+    }
 
     #[test]
     fn hub_and_new_session_leave_terminal_visibility_and_panes_intact() {
@@ -287,6 +317,9 @@ pub(super) struct Workspace {
     pub(super) hub_search_editor: SessionForm,
     hub_search_focus: gpui::FocusHandle,
     shell_menu: Option<shell_menu::ShellMenu>,
+    settings_page: Option<usize>,
+    settings_query: String,
+    hub_filter: view::RecentFilter,
     shell_menu_focus: gpui::FocusHandle,
     home_selection: HomeSelection,
     pub(super) session_name: SessionForm,
@@ -410,6 +443,13 @@ impl Workspace {
     fn run_command(&mut self, action: Command, window: &mut Window, cx: &mut Context<Self>) {
         match action {
             Command::Home | Command::NewSession => {
+                if self.memory_write_pending() {
+                    return;
+                }
+                if self.memory_is_open() {
+                    self.close_form(window, cx);
+                }
+                self.settings_page = None;
                 self.show_home = true;
                 self.hub_visible = action == Command::Home;
                 self.home_selection.picker = None;
@@ -534,6 +574,9 @@ impl Workspace {
             hub_search_editor: SessionForm::new(FormAction::SearchSessions, String::new(), None),
             hub_search_focus: cx.focus_handle().tab_stop(true),
             shell_menu: None,
+            settings_page: None,
+            settings_query: String::new(),
+            hub_filter: view::RecentFilter::All,
             shell_menu_focus: cx.focus_handle(),
             home_selection: HomeSelection::default(),
             session_name: SessionForm::new(FormAction::SessionName, String::new(), None),
@@ -544,7 +587,7 @@ impl Workspace {
             show_activity: probe.is_none() && measurement.is_none(),
             providers: None,
             providers_loading: probe.is_none() && measurement.is_none(),
-            provider_probes_disabled: false,
+            provider_probes_disabled: std::env::var_os(VALIDATION_DIR_ENV).is_some(),
             profiles: profiles::Profiles::default(),
             layout: WorkspaceManager::new(WorkspaceId(1)),
             subscriptions: BTreeMap::new(),
@@ -688,9 +731,22 @@ impl Workspace {
     fn open_storage(window: &mut Window, cx: &mut Context<Self>) -> async_channel::Receiver<()> {
         let (opening, ready) = async_channel::bounded(1);
         let workspace = cx.weak_entity();
+        let validation_dir = std::env::var_os(VALIDATION_DIR_ENV);
         window
             .spawn(cx, async move |cx| {
-                let opened = match StorageRepository::open_local().await {
+                let storage = match validation_dir {
+                    Some(path) => match validation_storage_root(PathBuf::from(path)) {
+                        Some(root) => {
+                            StorageRepository::open(ryftcode_storage::StoragePaths::from_root(root))
+                                .await
+                        }
+                        None => Err(ryftcode_storage::StorageError::InvalidPersistentState(
+                            "validation storage requires an absolute directory without parent segments",
+                        )),
+                    },
+                    None => StorageRepository::open_local().await,
+                };
+                let opened = match storage {
                     Ok(storage) => {
                         let settings = storage.settings().load().await;
                         let projects = storage.projects().list().await;
@@ -806,12 +862,19 @@ impl Workspace {
             cx.notify();
             return None;
         };
+        let review_above = axis == Some(Axis::Down)
+            && self.layout.active_pane().is_some_and(|active| {
+                matches!(active.content, ryftcode_core::PaneContent::Document(_))
+            });
         let Some(pane) = self.layout.attach(id, terminal, axis) else {
             self.sessions.remove(id);
             self.issue = Some("Could not attach the terminal.".into());
             cx.notify();
             return None;
         };
+        if review_above {
+            self.layout.resize(pane.id, 0.7);
+        }
         if let Some(mut record) = record {
             if entity.read(cx).shell {
                 record.kind = ryftcode_storage::SessionKind::Shell;
@@ -887,6 +950,10 @@ impl Workspace {
     }
 
     fn focus_active(&self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.settings_page.is_some() {
+            self.form_focus.focus(window);
+            return;
+        }
         if self.show_home {
             if self.hub_visible {
                 self.hub_search_focus.focus(window);
@@ -955,8 +1022,11 @@ impl Workspace {
     }
 
     fn open_form(&mut self, action: FormAction, window: &mut Window, cx: &mut Context<Self>) {
-        if self.closing.get() {
+        if self.closing.get() || self.memory_write_pending() {
             return;
+        }
+        if action != FormAction::Memory && self.memory_is_open() {
+            self.close_memory();
         }
         let title = match action {
             FormAction::AgentPrompt(id) => self
@@ -982,6 +1052,7 @@ impl Workspace {
                 .map_or_else(String::new, |project| project.name.clone()),
             FormAction::SearchProjects => self.projects.query.clone(),
             FormAction::SearchSessions => self.session_query.clone(),
+            FormAction::SearchSettings => self.settings_query.clone(),
             FormAction::SearchArchive => self.archive.query.clone(),
             FormAction::ReviewFind(id) => self
                 .review_panes
@@ -1029,6 +1100,9 @@ impl Workspace {
 
     pub(super) fn close_form(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.memory_is_open() {
+            if self.memory_write_pending() {
+                return;
+            }
             self.close_memory();
         }
         self.form = None;
@@ -1145,6 +1219,9 @@ impl Workspace {
             FormAction::SearchProjects => {
                 self.projects.query = form.fields[0].trim().to_lowercase();
                 self.close_form(window, cx);
+            }
+            FormAction::SearchSettings => {
+                self.settings_query = name;
             }
             FormAction::SearchSessions => {
                 self.session_query = form.fields[0].trim().to_lowercase();
@@ -1495,7 +1572,12 @@ impl Workspace {
                 });
             if !terminal_focused {
                 match key.key.as_str() {
-                    "escape" => self.focus_active(window, cx),
+                    "escape" => {
+                        if self.settings_page.take().is_some() {
+                            cx.notify();
+                        }
+                        self.focus_active(window, cx);
+                    }
                     "tab" if modifiers.shift => window.focus_prev(),
                     "tab" => window.focus_next(),
                     _ => return,
@@ -1738,6 +1820,7 @@ fn request_workspace_close(
         || view.read(cx).profiles.busy
         || view.read(cx).terminal_settings_busy
         || view.read(cx).desktop_notifications_busy
+        || view.read(cx).memory_write_pending()
     {
         view.update(cx, |view, cx| {
             view.issue = Some("Wait for local storage to finish before closing.".into());

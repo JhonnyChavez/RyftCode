@@ -11,12 +11,13 @@ use gpui::{
     Window, div, px, rgb, svg,
 };
 
-pub(super) const BACKGROUND: u32 = 0x080808;
+pub(super) const BACKGROUND: u32 = 0x0b0b0b;
+pub(super) const TERMINAL_BACKGROUND: u32 = 0x080808;
 pub(super) const SIDEBAR: u32 = 0x101010;
-pub(super) const SURFACE: u32 = 0x141414;
-pub(super) const RAISED: u32 = 0x1c1c1c;
-pub(super) const HOVER: u32 = 0x222222;
-pub(super) const BORDER: u32 = 0x262626;
+pub(super) const SURFACE: u32 = 0x171717;
+pub(super) const RAISED: u32 = 0x202020;
+pub(super) const HOVER: u32 = 0x292929;
+pub(super) const BORDER: u32 = 0x2b2b2b;
 pub(super) const BORDER_STRONG: u32 = 0x3a3a3a;
 pub(super) const TEXT: u32 = 0xfafafa;
 pub(super) const MUTED: u32 = 0xa3a3a3;
@@ -39,14 +40,14 @@ pub(super) const SIDEBAR_WIDTH: Pixels = px(248.);
 pub(super) const SIDEBAR_MIN_WIDTH: Pixels = px(200.);
 pub(super) const SIDEBAR_MAX_WIDTH: Pixels = px(340.);
 pub(super) const ACTIVITY_WIDTH: Pixels = px(44.);
-pub(super) const SELECTED: u32 = 0x262626;
+pub(super) const SELECTED: u32 = 0x343434;
 pub(super) const ACCENT_PRESSED: u32 = 0xe64a19;
-pub(super) const HOME_CANVAS: u32 = 0x0a0a0a;
-pub(super) const COMPOSER: u32 = 0x171717;
+pub(super) const HOME_CANVAS: u32 = BACKGROUND;
+pub(super) const COMPOSER: u32 = SURFACE;
 pub(super) const SHELL_CONTROL: u32 = 0x242424;
-pub(super) const SHELL_SELECTED: u32 = 0x343434;
+pub(super) const SHELL_SELECTED: u32 = SELECTED;
 pub(super) const PLACEHOLDER: u32 = 0x858585;
-pub(super) const TAB_SELECTED: u32 = 0x303030;
+pub(super) const TAB_SELECTED: u32 = SELECTED;
 pub(super) const WORDMARK: u32 = 0x191919;
 
 macro_rules! brand_assets {
@@ -82,6 +83,8 @@ brand_assets!(
     "hub-grid.svg",
     "minimize.svg",
     "search.svg",
+    "refresh.svg",
+    "copy.svg",
     "projects.svg",
     "settings.svg",
     "archive.svg",

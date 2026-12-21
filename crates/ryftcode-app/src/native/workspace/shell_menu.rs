@@ -134,7 +134,10 @@ impl Workspace {
     }
 
     pub(super) fn open_shell_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.show_shell_menu(true, window, cx);
+        self.shell_menu = None;
+        self.settings_page = Some(0);
+        self.form_focus.focus(window);
+        cx.notify();
     }
 
     fn show_shell_menu(&mut self, settings: bool, window: &mut Window, cx: &mut Context<Self>) {

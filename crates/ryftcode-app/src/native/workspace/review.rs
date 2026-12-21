@@ -188,10 +188,13 @@ pub(super) struct ReviewPane {
     open_document: Option<ReviewView>,
     changes: Option<GitSnapshot>,
     show_changes: bool,
+    show_actions: bool,
     selected_path: Option<PathBuf>,
     selection: Option<(usize, usize)>,
     match_cursor: Option<usize>,
+    hunk_index: Option<usize>,
     side_by_side: bool,
+    diff_horizontal: [Pixels; 2],
     collapse_context: bool,
     full_context: bool,
 }
@@ -214,10 +217,13 @@ impl ReviewPane {
             open_document,
             changes: None,
             show_changes: true,
+            show_actions: false,
             selected_path: None,
             selection: None,
             match_cursor: None,
+            hunk_index: None,
             side_by_side: false,
+            diff_horizontal: [px(0.); 2],
             collapse_context: false,
             full_context: false,
         }
@@ -267,6 +273,7 @@ impl ReviewPane {
             Loaded::Code(code) => {
                 self.selection = None;
                 self.match_cursor = None;
+                self.hunk_index = None;
                 self.data = Data::Code(code);
             }
             Loaded::Changes(snapshot) => {
@@ -277,8 +284,10 @@ impl ReviewPane {
             Loaded::OpenedFolder => {}
             Loaded::Diff(diff, full) => {
                 self.data = Data::Diff(diff);
+                self.diff_horizontal = [px(0.); 2];
                 self.full_context = full;
                 self.match_cursor = None;
+                self.hunk_index = None;
             }
         }
     }
@@ -545,12 +554,13 @@ impl Workspace {
         };
         entry.query = query.trim().to_owned();
         entry.match_cursor = None;
+        entry.hunk_index = None;
         if matches!(entry.metadata.view, ReviewView::Explorer) {
             self.refresh_review(id, cx);
         } else if let Data::Code(code) = &entry.data {
             entry.match_cursor = code.find(&entry.query, None, false);
             if let Some(row) = entry.match_cursor {
-                entry.scroll.scroll_to_item(row, ScrollStrategy::Top);
+                entry.scroll.scroll_to_item_strict(row, ScrollStrategy::Top);
             }
         }
         cx.notify();
@@ -607,6 +617,19 @@ fn safe_label(text: &str) -> String {
         }
     }
     result
+}
+
+fn review_strip() -> gpui::Div {
+    div()
+        .flex()
+        .flex_wrap()
+        .flex_shrink_0()
+        .items_center()
+        .gap_1()
+        .px_2()
+        .py_1()
+        .border_b_1()
+        .border_color(rgb(BORDER))
 }
 
 fn adjacent_change<'a>(
@@ -690,21 +713,18 @@ impl Workspace {
             ReviewView::Diff { .. } => entry.changes.as_ref(),
             _ => None,
         };
-        let can_show_changes = related_changes.is_some() && width >= px(520.);
+        let can_show_changes = related_changes.is_some() && width >= px(560.);
+        let changes_width = if can_show_changes && entry.show_changes {
+            (width * 0.28).clamp(px(220.), px(280.))
+        } else {
+            px(0.)
+        };
         let tabs = [
             Some(("Files", ReviewView::Explorer)),
-            Some(("Modified files", ReviewView::Changes)),
+            Some(("Changes", ReviewView::Changes)),
             entry.open_document.clone().map(|view| ("Open file", view)),
         ];
-        let tabs = div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap_1()
-            .px_2()
-            .py_1()
-            .border_b_1()
-            .border_color(rgb(BORDER))
+        let tabs = review_strip()
             .children(tabs.into_iter().flatten().map(|(label, target)| {
                 let selected = entry.metadata.view == target;
                 view::control((label, id.0), label)
@@ -718,8 +738,9 @@ impl Workspace {
                     }))
             }))
             .children(can_show_changes.then(|| {
-                view::control(
+                icon_button(
                     ("review-toggle-changes", id.0),
+                    "sidebar",
                     if entry.show_changes {
                         "Hide changes list"
                     } else {
@@ -740,24 +761,19 @@ impl Workspace {
                     .is_some_and(|active| active.id == pane)
                     && self.layout.can_attach(Some(Axis::Down)))
                 .then(|| {
-                    view::control(("review-terminal-below", id.0), "Terminal below").on_click(
-                        cx.listener(move |view, _, window, cx| {
-                            if view.layout.select_pane(pane) {
-                                view.open_form(FormAction::Create(Some(Axis::Down)), window, cx);
-                            }
-                        }),
+                    icon_button(
+                        ("review-terminal-below", id.0),
+                        "terminal",
+                        "Open terminal below",
                     )
+                    .on_click(cx.listener(move |view, _, window, cx| {
+                        if view.layout.select_pane(pane) {
+                            view.open_form(FormAction::Create(Some(Axis::Down)), window, cx);
+                        }
+                    }))
                 }),
             );
-        let header = div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap_1()
-            .px_2()
-            .py_1()
-            .border_b_1()
-            .border_color(rgb(BORDER))
+        let header = review_strip()
             .bg(rgb(COMPOSER))
             .child(
                 div()
@@ -768,8 +784,9 @@ impl Workspace {
                     .child(title),
             )
             .child(
-                view::control(
+                icon_button(
                     ("review-refresh", id.0),
+                    "refresh",
                     if matches!(entry.data, Data::Empty) {
                         "Load"
                     } else {
@@ -790,13 +807,143 @@ impl Workspace {
             }))
             .children(
                 (!matches!(entry.metadata.view, ReviewView::Diff { .. })).then(|| {
-                    view::control(("review-find", id.0), "Find").on_click(cx.listener(
+                    icon_button(("review-find", id.0), "search", "Find").on_click(cx.listener(
                         move |view, _, window, cx| {
                             view.open_form(FormAction::ReviewFind(id), window, cx);
                         },
                     ))
                 }),
             )
+            .children(
+                matches!(entry.data, Data::Code(_) | Data::Diff(_)).then(|| {
+                    icon_button(
+                        ("review-copy", id.0),
+                        "copy",
+                        if matches!(entry.data, Data::Code(_)) && entry.selection.is_some() {
+                            "Copy lines"
+                        } else {
+                            "Copy"
+                        },
+                    )
+                    .on_click(cx.listener(move |view, _, _, cx| view.copy_review_document(id, cx)))
+                }),
+            )
+            .children(
+                matches!(entry.data, Data::Code(_) | Data::Diff(_)).then(|| {
+                    let (previous, next) = if matches!(entry.data, Data::Diff(_)) {
+                        (
+                            "Previous change (Ctrl+Alt+Up)",
+                            "Next change (Ctrl+Alt+Down)",
+                        )
+                    } else {
+                        ("Previous match", "Next match")
+                    };
+                    div()
+                        .flex()
+                        .gap_1()
+                        .child(
+                            icon_button(("review-prev", id.0), "chevron-left", previous).on_click(
+                                cx.listener(move |view, _, _, cx| {
+                                    view.navigate_review_document(id, true, cx)
+                                }),
+                            ),
+                        )
+                        .children(
+                            (width >= px(500.))
+                                .then(|| match &entry.data {
+                                    Data::Diff(diff) if diff.hunk_count() > 0 => {
+                                        let label = match entry.hunk_index {
+                                            Some(index) => format!(
+                                                "Change {} of {}",
+                                                index + 1,
+                                                diff.hunk_count()
+                                            ),
+                                            None => format!("Change 1 of {}", diff.hunk_count()),
+                                        };
+                                        Some(
+                                            div()
+                                                .px_1()
+                                                .whitespace_nowrap()
+                                                .text_color(rgb(MUTED))
+                                                .child(label),
+                                        )
+                                    }
+                                    _ => None,
+                                })
+                                .flatten(),
+                        )
+                        .child(
+                            icon_button(("review-next", id.0), "chevron-right", next).on_click(
+                                cx.listener(move |view, _, _, cx| {
+                                    view.navigate_review_document(id, false, cx)
+                                }),
+                            ),
+                        )
+                }),
+            )
+            .children(matches!(entry.data, Data::Diff(_)).then(|| {
+                icon_button(
+                    ("review-side", id.0),
+                    if entry.side_by_side {
+                        "menu"
+                    } else {
+                        "split-right"
+                    },
+                    if entry.side_by_side {
+                        "Inline view"
+                    } else {
+                        "Side-by-side view"
+                    },
+                )
+                .on_click(cx.listener(move |view, _, _, cx| {
+                    if let Some(entry) = view.review_panes.get_mut(&id) {
+                        entry.side_by_side = !entry.side_by_side;
+                        if let Data::Diff(diff) = &entry.data {
+                            let row = diff.hunk_row(
+                                entry.side_by_side,
+                                entry.collapse_context,
+                                entry.hunk_index.unwrap_or(0),
+                            );
+                            entry.match_cursor = row;
+                            if let Some(row) = row {
+                                entry.scroll.scroll_to_item_strict(row, ScrollStrategy::Top);
+                            }
+                        }
+                        cx.notify();
+                    }
+                }))
+            }))
+            .child(
+                icon_button(
+                    ("review-actions", id.0),
+                    "more",
+                    if entry.show_actions {
+                        "Hide actions"
+                    } else {
+                        "More actions"
+                    },
+                )
+                .on_click(cx.listener(move |view, _, _, cx| {
+                    if let Some(entry) = view.review_panes.get_mut(&id) {
+                        entry.show_actions = !entry.show_actions;
+                        cx.notify();
+                    }
+                })),
+            );
+        let actions = div()
+            .absolute()
+            .top(px(62.))
+            .right(px(8.))
+            .w(px(220.))
+            .flex()
+            .flex_col()
+            .gap_1()
+            .p_2()
+            .rounded_md()
+            .border_1()
+            .border_color(rgb(BORDER_STRONG))
+            .bg(rgb(RAISED))
+            .occlude()
             .children({
                 #[cfg(windows)]
                 {
@@ -833,41 +980,17 @@ impl Workspace {
                     },
                 ))
             }))
-            .children(
-                matches!(entry.data, Data::Code(_) | Data::Diff(_)).then(|| {
-                    view::control(
-                        ("review-copy", id.0),
-                        if matches!(entry.data, Data::Code(_)) && entry.selection.is_some() {
-                            "Copy lines"
-                        } else {
-                            "Copy"
-                        },
-                    )
-                    .on_click(cx.listener(move |view, _, _, cx| view.copy_review_document(id, cx)))
-                }),
-            )
-            .children(
-                matches!(entry.data, Data::Code(_) | Data::Diff(_)).then(|| {
-                    let (previous, next) = if matches!(entry.data, Data::Diff(_)) {
-                        ("Previous hunk", "Next hunk")
-                    } else {
-                        ("Previous match", "Next match")
-                    };
-                    div()
-                        .flex()
-                        .gap_1()
-                        .child(view::control(("review-prev", id.0), previous).on_click(
-                            cx.listener(move |view, _, _, cx| {
-                                view.navigate_review_document(id, true, cx)
-                            }),
-                        ))
-                        .child(
-                            view::control(("review-next", id.0), next).on_click(cx.listener(
-                                move |view, _, _, cx| view.navigate_review_document(id, false, cx),
-                            )),
-                        )
-                }),
-            )
+            .children(matches!(entry.data, Data::Diff(_)).then(|| {
+                view::control(("review-copy-diff", id.0), "Copy original diff")
+                    .justify_start()
+                    .on_click(cx.listener(move |view, _, _, cx| {
+                        view.copy_review_document(id, cx);
+                        if let Some(entry) = view.review_panes.get_mut(&id) {
+                            entry.show_actions = false;
+                        }
+                        cx.notify();
+                    }))
+            }))
             .children(related_changes.into_iter().flat_map(|snapshot| {
                 [true, false].into_iter().filter_map(move |previous| {
                     let ReviewView::Diff { path, group } = &entry.metadata.view else {
@@ -893,7 +1016,7 @@ impl Workspace {
                     && !entry.full_context
                     && entry.pending.is_none())
                 .then(|| {
-                    view::control(("review-full-context", id.0), "Show all lines").on_click(
+                    view::control(("review-full-context", id.0), "Show full file").on_click(
                         cx.listener(move |view, _, _, cx| {
                             let Some(ReviewView::Diff { path, group }) = view
                                 .review_panes
@@ -908,43 +1031,24 @@ impl Workspace {
                 }),
             )
             .children(matches!(entry.data, Data::Diff(_)).then(|| {
-                div()
-                    .flex()
-                    .gap_1()
-                    .child(
-                        view::control(
-                            ("review-side", id.0),
-                            if entry.side_by_side {
-                                "Unified"
-                            } else {
-                                "Side by side"
-                            },
-                        )
-                        .on_click(cx.listener(move |view, _, _, cx| {
-                            if let Some(entry) = view.review_panes.get_mut(&id) {
-                                entry.side_by_side = !entry.side_by_side;
-                                entry.match_cursor = None;
-                                cx.notify();
-                            }
-                        })),
+                div().flex().gap_1().child(
+                    view::control(
+                        ("review-context", id.0),
+                        if entry.collapse_context {
+                            "Expand unchanged"
+                        } else {
+                            "Collapse unchanged lines"
+                        },
                     )
-                    .child(
-                        view::control(
-                            ("review-context", id.0),
-                            if entry.collapse_context {
-                                "Expand unchanged"
-                            } else {
-                                "Fold unchanged"
-                            },
-                        )
-                        .on_click(cx.listener(move |view, _, _, cx| {
-                            if let Some(entry) = view.review_panes.get_mut(&id) {
-                                entry.collapse_context = !entry.collapse_context;
-                                entry.match_cursor = None;
-                                cx.notify();
-                            }
-                        })),
-                    )
+                    .on_click(cx.listener(move |view, _, _, cx| {
+                        if let Some(entry) = view.review_panes.get_mut(&id) {
+                            entry.collapse_context = !entry.collapse_context;
+                            entry.match_cursor = None;
+                            entry.hunk_index = None;
+                            cx.notify();
+                        }
+                    })),
+                )
             }));
         let content = match &entry.data {
             Data::Empty => div()
@@ -958,14 +1062,16 @@ impl Workspace {
                 .into_any_element(),
             Data::Tree { .. } => self.review_tree(id, pane, entry, cx),
             Data::Changes(snapshot) => self.review_changes(id, pane, &entry.query, snapshot, cx),
-            Data::Code(_) | Data::Diff(_) => self.review_document(id, entry, cx),
+            Data::Code(_) | Data::Diff(_) => {
+                self.review_document(id, entry, width - changes_width, cx)
+            }
         };
         let changes_list = related_changes
             .filter(|_| can_show_changes && entry.show_changes)
             .map(|snapshot| {
                 div()
                     .flex()
-                    .w(px(180.))
+                    .w(changes_width)
                     .flex_shrink_0()
                     .min_h_0()
                     .overflow_hidden()
@@ -975,6 +1081,7 @@ impl Workspace {
             });
         div()
             .id(("review-pane", id.0))
+            .relative()
             .track_focus(&entry.focus)
             .flex()
             .flex_col()
@@ -999,8 +1106,27 @@ impl Workspace {
                     view.focus_active(window, cx);
                 }),
             )
-            .on_key_down(cx.listener(move |view, event: &KeyDownEvent, _, cx| {
-                if event.keystroke.modifiers.control && event.keystroke.key == "c" {
+            .on_key_down(cx.listener(move |view, event: &KeyDownEvent, window, cx| {
+                let key = &event.keystroke;
+                if key.key == "escape"
+                    && let Some(entry) = view.review_panes.get_mut(&id)
+                    && entry.show_actions
+                {
+                    entry.show_actions = false;
+                    entry.focus.focus(window);
+                    cx.notify();
+                    cx.stop_propagation();
+                } else if key.modifiers.control
+                    && key.modifiers.alt
+                    && matches!(key.key.as_str(), "up" | "down")
+                    && view
+                        .review_panes
+                        .get(&id)
+                        .is_some_and(|entry| matches!(entry.data, Data::Diff(_)))
+                {
+                    view.navigate_review_document(id, key.key == "up", cx);
+                    cx.stop_propagation();
+                } else if key.modifiers.control && key.key == "c" {
                     view.copy_review_document(id, cx);
                     cx.stop_propagation();
                 }
@@ -1013,7 +1139,7 @@ impl Workspace {
                     .py_1()
                     .truncate()
                     .text_color(rgb(MUTED))
-                    .child(safe_label(&path))
+                    .child(safe_label(&path.replace(['\\', '/'], " / ")))
             }))
             .children((!entry.query.is_empty()).then(|| {
                 div()
@@ -1056,7 +1182,8 @@ impl Workspace {
                             .flex_1()
                             .min_w_0()
                             .min_h_0()
-                            .child(content),
+                            .child(content)
+                            .children(entry.show_actions.then_some(actions)),
                     ),
             )
             .into_any_element()
@@ -1206,6 +1333,13 @@ impl Workspace {
         cx: &Context<Self>,
     ) -> AnyElement {
         let needle = query.to_lowercase();
+        let selected = self
+            .review_panes
+            .get(&id)
+            .and_then(|entry| match &entry.metadata.view {
+                ReviewView::Diff { path, group } => Some((PathBuf::from(path), *group)),
+                _ => None,
+            });
         let mut rows = Vec::new();
         for (group, heading) in [
             (ChangeGroup::Staged, "Staged"),
@@ -1257,6 +1391,11 @@ impl Workspace {
                                     };
                                     let path = change.path.clone();
                                     let group = to_group(change.group);
+                                    let active = selected.as_ref().is_some_and(
+                                        |(current, current_group)| {
+                                            current == &path && *current_group == group
+                                        },
+                                    );
                                     let color = match change.status {
                                         'A' => SUCCESS,
                                         'D' => ERROR,
@@ -1274,12 +1413,18 @@ impl Workspace {
                                                     .text_color(rgb(color))
                                                     .child(change.status.to_string()),
                                             )
-                                            .child(div().flex_1().truncate().child(label))
-                                            .child(div().text_color(rgb(MUTED)).child("Open diff")),
+                                            .child(
+                                                div().flex_1().min_w_0().truncate().child(label),
+                                            ),
                                     )
                                     .w_full()
                                     .h(px(24.))
                                     .justify_start()
+                                    .bg(rgb(if active {
+                                        SHELL_SELECTED
+                                    } else {
+                                        SHELL_CONTROL
+                                    }))
                                     .on_click(cx.listener(move |view, _, window, cx| {
                                         view.open_review_file(
                                             id,
@@ -1310,11 +1455,12 @@ impl Workspace {
             .flex_col()
             .flex_1()
             .min_h_0()
+            .min_w_0()
             .child(
                 div()
                     .px_2()
                     .py_1()
-                    .truncate()
+                    .line_clamp(1)
                     .child(format!("{branch} · {unique} changed files")),
             )
             .children(snapshot.incomplete.then(|| {
@@ -1322,7 +1468,7 @@ impl Workspace {
                     .px_2()
                     .py_1()
                     .text_color(rgb(MUTED))
-                    .child("Partial worktree coverage: some unstaged edits may be omitted.")
+                    .child("Partial Git coverage. Some unstaged edits may be missing.")
             }))
             .children((visible == 0).then(|| {
                 div()

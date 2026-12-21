@@ -1,5 +1,5 @@
 use super::*;
-use gpui::{HighlightStyle, StyledText};
+use gpui::{HighlightStyle, StyledText, prelude::FluentBuilder};
 use std::ops::Range;
 
 const DRAW_CHARS: usize = 4096;
@@ -91,6 +91,7 @@ pub(super) struct Diff {
     additions: usize,
     deletions: usize,
     binary: bool,
+    column_widths: [Pixels; 2],
 }
 
 impl Diff {
@@ -116,6 +117,7 @@ impl Diff {
     pub(super) fn from_git(diff: GitDiff) -> Self {
         let (mut old, mut new) = (0, 0);
         let mut hunk = false;
+        let mut column_widths = [px(0.); 2];
         let lines = diff
             .text
             .lines()
@@ -148,6 +150,13 @@ impl Diff {
                         row.new = Some(new);
                         new = new.saturating_add(1);
                     }
+                    let width = estimated_diff_width(text);
+                    if row.old.is_some() {
+                        column_widths[0] = column_widths[0].max(width);
+                    }
+                    if row.new.is_some() {
+                        column_widths[1] = column_widths[1].max(width);
+                    }
                 }
                 row
             })
@@ -158,7 +167,21 @@ impl Diff {
             additions: diff.additions,
             deletions: diff.deletions,
             binary: diff.binary,
+            column_widths,
         }
+    }
+
+    pub(super) fn hunk_count(&self) -> usize {
+        self.lines.iter().filter(|line| line.mark == '@').count()
+    }
+
+    pub(super) fn hunk_row(&self, side: bool, collapse: bool, index: usize) -> Option<usize> {
+        self.rows(side, collapse)
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.first.mark == '@')
+            .nth(index)
+            .map(|(row, _)| row)
     }
 
     fn rows(&self, side: bool, collapse: bool) -> Vec<DiffRow> {
@@ -226,6 +249,20 @@ impl Diff {
         }
         rows
     }
+}
+
+fn estimated_diff_width(text: &str) -> Pixels {
+    // Estimate the scroll range without shaping every line. The gutter stays fixed.
+    let columns = text
+        .chars()
+        .take(DRAW_CHARS)
+        .map(|ch| match ch {
+            '\t' => 4.,
+            ch if ch.is_ascii() => 1.,
+            _ => 2.,
+        })
+        .sum::<f32>();
+    px(70. + columns * 8.)
 }
 
 fn hunk_start(line: &str) -> Option<(usize, usize)> {
@@ -356,6 +393,7 @@ impl Workspace {
         &self,
         id: DocumentId,
         entry: &ReviewPane,
+        width: Pixels,
         cx: &Context<Self>,
     ) -> AnyElement {
         match &entry.data {
@@ -378,7 +416,7 @@ impl Workspace {
                             let line = code.lines.get(row)?;
                             let matched = !entry.query.is_empty() && code.text[line.clone()].contains(&entry.query);
                             let selected = entry.selection.is_some_and(|(a, b)| (a.min(b)..=a.max(b)).contains(&row));
-                            Some(div().id(("code-row", row)).flex().h(px(21.)).items_center()
+                            Some(div().id(("code-row", row)).flex().w_full().h(px(21.)).items_center()
                                 .font_family(font).text_size(px(12.)).whitespace_nowrap()
                                 .bg(rgb(if selected { SELECTED } else if matched { 0x382520 } else { HOME_CANVAS }))
                                 .on_mouse_down(MouseButton::Left, cx.listener(move |view, event: &gpui::MouseDownEvent, _, cx| {
@@ -389,12 +427,13 @@ impl Workspace {
                                     }
                                 }))
                                 .child(div().w(px(64.)).flex_shrink_0().text_right().pr_3().text_color(rgb(MUTED)).child((row + 1).to_string()))
-                                .child(div().pr_4().child(syntax(draw_text(&code.text[line.clone()]), &extension))))
+                                .child(div().flex_shrink_0().pr_4().child(syntax(draw_text(&code.text[line.clone()]), &extension))))
                         }).collect()
                     }).unwrap_or_default()
                 }).with_width_from_item(Some(code.widest))
                     .with_horizontal_sizing_behavior(ListHorizontalSizingBehavior::Unconstrained)
-                    .track_scroll(entry.scroll.clone()).flex_1().min_h_0().into_any_element()
+                    .track_scroll(entry.scroll.clone()).flex_1().min_w_0().min_h_0()
+                    .bg(rgb(HOME_CANVAS)).into_any_element()
             }
             Data::Diff(diff) => {
                 if diff.binary {
@@ -416,6 +455,16 @@ impl Workspace {
                 };
                 let side = entry.side_by_side;
                 let rows = diff.rows(side, entry.collapse_context);
+                let selected_header = rows
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, row)| row.first.mark == '@')
+                    .nth(entry.hunk_index.unwrap_or(0))
+                    .map(|(index, _)| index);
+                let offsets = entry.diff_horizontal;
+                let limits = diff
+                    .column_widths
+                    .map(|column| (column - width / 2.).max(px(0.)));
                 let widest =
                     rows.iter()
                         .enumerate()
@@ -426,34 +475,63 @@ impl Workspace {
                         })
                         .map(|(i, _)| i);
                 let font = CODE_FONT;
-                uniform_list(("review-diff", id.0), rows.len(), move |range, _, _| {
-                    range
-                        .filter_map(|i| rows.get(i))
-                        .map(|row| {
-                            div()
-                                .flex()
-                                .h(px(21.))
-                                .font_family(font)
-                                .text_size(px(12.))
-                                .whitespace_nowrap()
-                                .child(diff_cell(
-                                    &row.first,
-                                    if side { Some(false) } else { None },
-                                    &extension,
-                                ))
-                                .children(
-                                    row.second
-                                        .as_ref()
-                                        .map(|line| diff_cell(line, Some(true), &extension)),
-                                )
+                let entity = cx.entity().downgrade();
+                uniform_list(("review-diff", id.0), rows.len(), move |range, _, cx| {
+                    entity
+                        .update(cx, |_, cx| {
+                            range
+                                .filter_map(|i| rows.get(i).map(|row| (i, row)))
+                                .map(|(index, row)| {
+                                    let row_element = div()
+                                        .flex()
+                                        .w_full()
+                                        .h(px(21.))
+                                        .font_family(font)
+                                        .text_size(px(12.))
+                                        .whitespace_nowrap()
+                                        .when(selected_header == Some(index), |row| {
+                                            row.border_l_2().border_color(rgb(ACCENT))
+                                        });
+                                    if !side || row.second.is_none() {
+                                        return row_element.child(diff_cell(
+                                            &row.first,
+                                            None,
+                                            &extension,
+                                            px(0.),
+                                        ));
+                                    }
+                                    row_element.children(
+                                        std::iter::once(&row.first)
+                                            .chain(row.second.iter())
+                                            .enumerate()
+                                            .map(|(column, line)| {
+                                                parallel_diff_cell(
+                                                    line,
+                                                    &extension,
+                                                    id,
+                                                    column,
+                                                    offsets[column],
+                                                    limits[column],
+                                                    cx,
+                                                )
+                                            }),
+                                    )
+                                })
+                                .collect()
                         })
-                        .collect()
+                        .unwrap_or_default()
                 })
                 .with_width_from_item(widest)
-                .with_horizontal_sizing_behavior(ListHorizontalSizingBehavior::Unconstrained)
+                .with_horizontal_sizing_behavior(if side {
+                    ListHorizontalSizingBehavior::FitList
+                } else {
+                    ListHorizontalSizingBehavior::Unconstrained
+                })
                 .track_scroll(entry.scroll.clone())
                 .flex_1()
+                .min_w_0()
                 .min_h_0()
+                .bg(rgb(HOME_CANVAS))
                 .into_any_element()
             }
             _ => div().into_any_element(),
@@ -491,33 +569,69 @@ impl Workspace {
                     .filter(|(_, row)| row.first.mark == '@')
                     .map(|(i, _)| i)
                     .collect();
-                let from = entry.match_cursor;
-                if backwards {
-                    positions
-                        .iter()
-                        .copied()
-                        .rev()
-                        .find(|&row| from.is_none_or(|last| row < last))
-                        .or_else(|| positions.last().copied())
-                } else {
-                    positions
-                        .iter()
-                        .copied()
-                        .find(|&row| from.is_none_or(|last| row > last))
-                        .or_else(|| positions.first().copied())
-                }
+                let selected = next_hunk_index(positions.len(), entry.hunk_index, backwards);
+                entry.hunk_index = selected;
+                selected.and_then(|index| positions.get(index).copied())
             }
             _ => None,
         };
         if let Some(row) = next {
             entry.match_cursor = Some(row);
-            entry.scroll.scroll_to_item(row, ScrollStrategy::Top);
+            if matches!(entry.data, Data::Diff(_)) {
+                entry.scroll.scroll_to_item_strict(row, ScrollStrategy::Top);
+            } else {
+                entry.scroll.scroll_to_item(row, ScrollStrategy::Top);
+            }
         }
         cx.notify();
     }
 }
 
-fn diff_cell(line: &Line, side: Option<bool>, extension: &str) -> gpui::Div {
+// The first hunk is selected when a diff opens. Navigation wraps in either direction.
+fn next_hunk_index(count: usize, current: Option<usize>, backwards: bool) -> Option<usize> {
+    if count == 0 {
+        return None;
+    }
+    let current = current.unwrap_or(0).min(count - 1);
+    Some(if backwards {
+        if current == 0 { count - 1 } else { current - 1 }
+    } else {
+        (current + 1) % count
+    })
+}
+
+fn parallel_diff_cell(
+    line: &Line,
+    extension: &str,
+    id: DocumentId,
+    column: usize,
+    offset: Pixels,
+    limit: Pixels,
+    cx: &Context<Workspace>,
+) -> gpui::Div {
+    diff_cell(line, Some(column == 1), extension, offset.min(limit))
+        .overflow_hidden()
+        .on_scroll_wheel(
+            cx.listener(move |view, event: &gpui::ScrollWheelEvent, _, cx| {
+                let delta = event.delta.pixel_delta(px(21.));
+                let horizontal = if event.modifiers.shift && delta.x == px(0.) {
+                    delta.y
+                } else {
+                    delta.x
+                };
+                if horizontal != px(0.)
+                    && let Some(entry) = view.review_panes.get_mut(&id)
+                {
+                    let offset = &mut entry.diff_horizontal[column];
+                    *offset = ((*offset).min(limit) - horizontal).clamp(px(0.), limit);
+                    cx.stop_propagation();
+                    cx.notify();
+                }
+            }),
+        )
+}
+
+fn diff_cell(line: &Line, side: Option<bool>, extension: &str, offset: Pixels) -> gpui::Div {
     let line_number = |number: Option<usize>| {
         div()
             .w(px(54.))
@@ -537,6 +651,7 @@ fn diff_cell(line: &Line, side: Option<bool>, extension: &str) -> gpui::Div {
     div()
         .flex()
         .flex_1()
+        .min_w_0()
         .items_center()
         .border_r_1()
         .border_color(rgb(BORDER))
@@ -549,9 +664,22 @@ fn diff_cell(line: &Line, side: Option<bool>, extension: &str) -> gpui::Div {
         .children((side != Some(false)).then(|| line_number(line.new)))
         .child(
             div()
-                .px_2()
-                .text_color(rgb(color))
-                .child(syntax(draw_text(&line.text), extension)),
+                .flex_1()
+                .min_w_0()
+                .when(side.is_some(), |body| body.overflow_hidden())
+                .child(
+                    div()
+                        .relative()
+                        .left(-offset)
+                        .px_2()
+                        .text_color(rgb(color))
+                        .child(if line.mark == '@' {
+                            let (old, new) = hunk_start(&line.text).unwrap_or((0, 0));
+                            format!("Lines {old} → {new}").into_any_element()
+                        } else {
+                            syntax(draw_text(&line.text), extension).into_any_element()
+                        }),
+                ),
         )
 }
 
@@ -568,6 +696,16 @@ pub(super) fn diff_totals(diff: &Diff) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hunk_navigation_starts_at_first_and_wraps() {
+        assert_eq!(next_hunk_index(0, None, false), None);
+        assert_eq!(next_hunk_index(3, None, false), Some(1));
+        assert_eq!(next_hunk_index(3, Some(1), false), Some(2));
+        assert_eq!(next_hunk_index(3, Some(2), false), Some(0));
+        assert_eq!(next_hunk_index(3, None, true), Some(2));
+        assert_eq!(next_hunk_index(1, None, false), Some(0));
+    }
 
     #[test]
     fn literal_navigation_and_selection_preserve_unicode_and_crlf() {

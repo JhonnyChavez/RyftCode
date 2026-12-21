@@ -11,9 +11,22 @@ pub(super) struct MemoryPanel {
     records: Vec<MemoryRecord>,
     search: String,
     editing: bool,
+    picking_module: bool,
     target: Option<MemoryRecord>,
     kind: MemoryKind,
-    busy: bool,
+    request: Option<RequestKind>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RequestKind {
+    Read,
+    Write,
+}
+
+impl MemoryPanel {
+    fn awaiting_write(&self) -> bool {
+        self.request == Some(RequestKind::Write)
+    }
 }
 
 impl Default for MemoryPanel {
@@ -23,9 +36,10 @@ impl Default for MemoryPanel {
             records: Vec::new(),
             search: String::new(),
             editing: false,
+            picking_module: false,
             target: None,
             kind: MemoryKind::Preference,
-            busy: false,
+            request: None,
         }
     }
 }
@@ -37,6 +51,10 @@ enum Change {
 }
 
 impl Workspace {
+    pub(super) fn memory_write_pending(&self) -> bool {
+        self.memory_panel.awaiting_write()
+    }
+
     pub(super) fn memory_is_open(&self) -> bool {
         self.form
             .as_ref()
@@ -44,11 +62,17 @@ impl Workspace {
     }
 
     pub(in crate::native) fn memory_is_busy(&self) -> bool {
-        self.memory_is_open() && self.memory_panel.busy
+        self.memory_is_open() && self.memory_panel.request.is_some()
+    }
+
+    pub(in crate::native) fn memory_has_second_field(&self) -> bool {
+        self.memory_panel.editing
+            || self.memory_panel.picking_module
+            || matches!(self.memory_panel.scope, MemoryScope::Module { .. })
     }
 
     pub(super) fn open_memory(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.storage.is_none() || self.memory_panel.busy {
+        if self.storage.is_none() || self.memory_panel.request.is_some() {
             self.issue =
                 Some("Memory storage is unavailable or a request is still finishing.".into());
             cx.notify();
@@ -61,7 +85,7 @@ impl Workspace {
 
     pub(super) fn close_memory(&mut self) {
         self.memory_panel = MemoryPanel {
-            busy: self.memory_panel.busy,
+            request: self.memory_panel.request,
             ..Default::default()
         };
     }
@@ -90,10 +114,11 @@ impl Workspace {
     }
 
     fn change_memory_scope(&mut self, scope: MemoryScope, cx: &mut Context<Self>) {
-        if self.memory_panel.busy {
+        if self.memory_panel.request.is_some() {
             return;
         }
         self.memory_panel.scope = scope;
+        self.memory_panel.picking_module = false;
         self.memory_panel.records.clear();
         self.memory_panel.search.clear();
         self.memory_field_values(false, None);
@@ -101,11 +126,15 @@ impl Workspace {
     }
 
     pub(super) fn submit_memory(&mut self, cx: &mut Context<Self>) {
-        if self.memory_panel.busy || self.closing.get() {
+        if self.memory_panel.request.is_some() || self.closing.get() {
             return;
         }
         let Some(form) = &self.form else { return };
         if !form.marked.is_empty() {
+            return;
+        }
+        if self.memory_panel.picking_module || (!self.memory_panel.editing && form.active == 1) {
+            self.open_memory_module(cx);
             return;
         }
         if self.memory_panel.editing {
@@ -127,11 +156,30 @@ impl Workspace {
         }
     }
 
+    fn open_memory_module(&mut self, cx: &mut Context<Self>) {
+        let (Some(project), Some(form)) = (self.projects.selected(), &self.form) else {
+            return;
+        };
+        let module_key = form.fields[1].trim().to_owned();
+        if module_key.is_empty() {
+            self.issue = Some("Enter a module path.".into());
+            cx.notify();
+            return;
+        }
+        self.change_memory_scope(
+            MemoryScope::Module {
+                project_id: project.id,
+                module_key,
+            },
+            cx,
+        );
+    }
+
     fn refresh_memory(&mut self, cx: &mut Context<Self>) {
         let Some(storage) = self.storage.as_ref() else {
             return;
         };
-        if self.memory_panel.busy || self.closing.get() {
+        if self.memory_panel.request.is_some() || self.closing.get() {
             return;
         }
         let (repo, scope, search) = (
@@ -139,11 +187,11 @@ impl Workspace {
             self.memory_panel.scope.clone(),
             self.memory_panel.search.clone(),
         );
-        self.memory_panel.busy = true;
+        self.memory_panel.request = Some(RequestKind::Read);
         cx.spawn(async move |workspace, cx| {
             let result = repo.list(scope, search).await;
             let _ = workspace.update(cx, |view, cx| {
-                view.memory_panel.busy = false;
+                view.memory_panel.request = None;
                 if view.memory_is_open() {
                     match result {
                         Ok(records) => {
@@ -167,11 +215,11 @@ impl Workspace {
         let Some(storage) = self.storage.as_ref() else {
             return;
         };
-        if self.memory_panel.busy || self.closing.get() {
+        if self.memory_panel.request.is_some() || self.closing.get() {
             return;
         }
         let (repo, scope) = (storage.memory(), self.memory_panel.scope.clone());
-        self.memory_panel.busy = true;
+        self.memory_panel.request = Some(RequestKind::Write);
         cx.spawn(async move |workspace, cx| {
             let result = match change {
                 Change::Save(draft, None) => repo.create(draft).await.map(|_| ()),
@@ -185,7 +233,7 @@ impl Workspace {
                 Change::Delete(id, revision) => repo.delete(scope, id, revision).await,
             };
             let _ = workspace.update(cx, |view, cx| {
-                view.memory_panel.busy = false;
+                view.memory_panel.request = None;
                 if view.memory_is_open() {
                     match result {
                         Ok(()) => {
@@ -228,40 +276,45 @@ impl Workspace {
         .detach();
     }
 
-    pub(super) fn memory_overlay(&self, cx: &Context<Self>) -> AnyElement {
+    pub(super) fn memory_page(&self, cx: &Context<Self>) -> AnyElement {
         let Some(form) = &self.form else {
             return div().into_any_element();
         };
         let panel = &self.memory_panel;
-        let accepts_input = !panel.busy;
+        let accepts_input = panel.request.is_none();
         let project = self.projects.selected().map(|project| project.id);
         let editing = panel.editing;
         let focus = self.form_focus.clone();
         let entity = cx.entity();
-        let scope_label = match &panel.scope {
-            MemoryScope::Personal => "Personal".to_owned(),
-            MemoryScope::Project(_) => "Project".to_owned(),
-            MemoryScope::Module { module_key, .. } => format!("Module · {module_key}"),
+        let scope_label = if panel.picking_module {
+            "Module".to_owned()
+        } else {
+            match &panel.scope {
+                MemoryScope::Personal => "Personal".to_owned(),
+                MemoryScope::Project(_) => "Project".to_owned(),
+                MemoryScope::Module { module_key, .. } => format!("Module · {module_key}"),
+            }
         };
         let mut card = div()
             .relative()
-            .w(px(610.))
-            .max_w_full()
-            .rounded(px(8.))
-            .border_1()
-            .border_color(rgb(BORDER))
-            .bg(rgb(COMPOSER))
-            .p_4()
+            .w_full()
+            .max_w(px(940.))
+            .p(px(28.))
             .flex()
             .flex_col()
             .gap_2()
             .child(
                 div()
-                    .text_size(px(16.))
+                    .text_size(px(24.))
                     .font_weight(FontWeight::BOLD)
                     .child("Memory"),
             )
-            .child(div().truncate().text_color(rgb(MUTED)).child(scope_label));
+            .child(div().truncate().text_color(rgb(MUTED)).child(scope_label))
+            .child(
+                div()
+                    .text_color(rgb(MUTED))
+                    .child("Local notes stay in this workspace until you explicitly share them."),
+            );
         for (index, label) in if editing {
             ["Key", "Text"]
         } else {
@@ -269,6 +322,7 @@ impl Workspace {
         }
         .into_iter()
         .enumerate()
+        .filter(|(index, _)| *index == 0 || self.memory_has_second_field())
         {
             let active = form.active == index;
             let mut value = form.fields[index].clone();
@@ -300,7 +354,7 @@ impl Workspace {
                             .bg(rgb(SHELL_CONTROL))
                             .child(div().min_w_0().truncate().child(value))
                             .on_click(cx.listener(move |view, _, w, cx| {
-                                if !view.memory_panel.busy
+                                if view.memory_panel.request.is_none()
                                     && let Some(form) = &mut view.form
                                 {
                                     form.active = index;
@@ -313,8 +367,11 @@ impl Workspace {
                     ),
             );
         }
-        if panel.busy {
-            card = card.child(div().text_color(rgb(MUTED)).child("Working…"));
+        if let Some(request) = panel.request {
+            card = card.child(div().text_color(rgb(MUTED)).child(match request {
+                RequestKind::Read => "Loading memories…",
+                RequestKind::Write => "Waiting for storage to confirm the change…",
+            }));
         } else if editing {
             card = card
                 .children((!form.fields[1].is_empty()).then(|| {
@@ -384,46 +441,50 @@ impl Workspace {
                             )),
                         )
                         .when_some(project, |row, project| {
-                            row.child(view::control("memory-project", "Current project").on_click(
+                            row.child(view::control("memory-project", "Project").on_click(
                                 cx.listener(move |view, _, _, cx| {
                                     view.change_memory_scope(MemoryScope::Project(project), cx)
                                 }),
                             ))
                             .child(
-                                view::control("memory-module", "Use module path").on_click(
-                                    cx.listener(move |view, _, _, cx| {
-                                        if let Some(form) = &view.form {
-                                            let module_key = form.fields[1].trim().to_owned();
-                                            view.change_memory_scope(
-                                                MemoryScope::Module {
-                                                    project_id: project,
-                                                    module_key,
-                                                },
-                                                cx,
-                                            );
+                                view::control("memory-module", "Module").on_click(cx.listener(
+                                    |view, _, _, cx| {
+                                        view.memory_panel.picking_module = true;
+                                        view.memory_field_values(false, None);
+                                        if let Some(form) = &mut view.form {
+                                            form.active = 1;
                                         }
-                                    }),
-                                ),
+                                        cx.notify();
+                                    },
+                                )),
+                            )
+                            .children(
+                                self.memory_has_second_field().then(|| {
+                                    view::control("memory-use-module", "Open module").on_click(
+                                        cx.listener(|view, _, _, cx| view.open_memory_module(cx)),
+                                    )
+                                }),
                             )
                         })
-                        .child(
+                        .children((!panel.picking_module).then(|| {
                             view::control("memory-filter", "Find")
-                                .on_click(cx.listener(|view, _, _, cx| view.submit_memory(cx))),
-                        )
-                        .child(
+                                .on_click(cx.listener(|view, _, _, cx| view.submit_memory(cx)))
+                        }))
+                        .children((!panel.picking_module).then(|| {
                             view::control("memory-new", "New memory").on_click(cx.listener(
                                 |view, _, _, cx| {
                                     view.memory_field_values(true, None);
                                     cx.notify();
                                 },
-                            )),
-                        ),
+                            ))
+                        })),
                 )
-                .child(
+                .children((!panel.picking_module).then(|| {
                     div()
                         .id("memory-results")
-                        .max_h(px(235.))
-                        .overflow_y_scroll()
+                        .flex()
+                        .flex_col()
+                        .gap_2()
                         .children(panel.records.is_empty().then(|| {
                             div()
                                 .text_color(rgb(MUTED))
@@ -435,28 +496,29 @@ impl Workspace {
                                 .iter()
                                 .enumerate()
                                 .map(|(index, record)| self.memory_row(index, record, cx)),
-                        ),
-                );
+                        )
+                }));
         }
         div()
-            .absolute()
-            .inset_0()
-            .occlude()
+            .id("memory-page")
+            .size_full()
+            .min_h_0()
             .flex()
+            .flex_col()
             .items_center()
-            .justify_center()
+            .overflow_y_scroll()
             .track_focus(&self.form_focus)
-            .bg(rgba(0x000000aa))
+            .bg(rgb(BACKGROUND))
             .child(
                 card.children(
                     self.issue
                         .clone()
                         .map(|issue| div().text_color(rgb(ERROR)).child(issue)),
                 )
-                .child(
-                    view::control("memory-close", "Close")
-                        .on_click(cx.listener(|view, _, w, cx| view.close_form(w, cx))),
-                )
+                .children((!panel.awaiting_write()).then(|| {
+                    view::control("memory-close", "Done")
+                        .on_click(cx.listener(|view, _, w, cx| view.close_form(w, cx)))
+                }))
                 .child(
                     canvas(
                         |_, _, _| (),
@@ -488,9 +550,13 @@ impl Workspace {
         let for_delete = record.clone();
         div()
             .flex()
+            .flex_wrap()
             .min_w_0()
             .items_center()
-            .gap_1()
+            .gap_2()
+            .p_2()
+            .border_b_1()
+            .border_color(rgb(BORDER))
             .child(
                 div()
                     .flex_1()
@@ -549,5 +615,21 @@ fn memory_error(error: &StorageError) -> &'static str {
         StorageError::InvalidPersistentState(_) => "Check the scope, key and text limits.",
         StorageError::QueueFull => "Storage is busy. Try again when the pending request finishes.",
         _ => "The local memory operation failed.",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_pending_memory_writes_require_acknowledgement_before_closing() {
+        let panel = |request| MemoryPanel {
+            request,
+            ..Default::default()
+        };
+        assert!(!panel(None).awaiting_write());
+        assert!(!panel(Some(RequestKind::Read)).awaiting_write());
+        assert!(panel(Some(RequestKind::Write)).awaiting_write());
     }
 }

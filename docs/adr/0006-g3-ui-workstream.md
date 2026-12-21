@@ -13,3 +13,9 @@ G3-UI-R4 usa una franja GPUI de 40 px bajo la decoración nativa. Las pestañas 
 G3-UI-R5 añade una variante experimental de franja única con hit-testing no cliente de GPUI/Win32 y el mismo flujo de cierre. Su activación es por proceso. La decoración Win32 permanece predeterminada hasta verificar interacción, accesibilidad y Snap Layouts. La visibilidad por contexto vive en memoria para Hub, Nueva sesión, Conversation/Coding y Review. Terminal y Parallel conservan la preferencia persistida existente. [Evidencia y criterios físicos](../reports/G3-UI-R5-NATIVE-SHELL.md).
 
 ADR 0005 gobierna las integraciones reales. SEC-G1-001 sigue OPEN. El desarrollo y la compilación local no cambian las condiciones de autorización para abrir un candidato, autenticar, ejecutar proveedores o hacer consultas externas. OpenCode real precede a Codex App Server. G4 y G5 quedan fuera de alcance. [ADR 0005](0005-g3-conditioned-transition.md) · [Especificación](../RYFTCODE-UI-UX-MASTER-SPEC.md) · [Roadmap](../roadmap.md).
+
+## Seguimiento Product Experience
+
+El propietario revisó las 22 capturas de R6 y pidió que la validación técnica se separara de la aprobación visual. En el shell oscuro, los tokens actualizados son canvas #0B0B0B, superficie #171717, elevada #202020, hover #292929, selección #343434 y borde #2B2B2B. Inter, el wordmark geométrico y el acento #FF5722 se conservan. JetBrains Mono es referencia visual y sigue disponible donde la configuración y la instalación la admiten. Las preferencias y defaults de terminal se preservan. Su fondo ANSI base se mantiene separado del canvas.
+
+La navegación prioriza una acción Settings persistente, una página local de Memory y Review con un menú flotante. Las operaciones se apoyan en los servicios existentes de TOML, SQLite, Git de lectura y supervisión. Los IDs, gates y alcance de proveedores, MCP y Skills continúan según sus ADR. [Evidencia](../reports/G3-UX-R6-PRODUCT-EXPERIENCE.md).

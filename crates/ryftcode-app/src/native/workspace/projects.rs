@@ -327,16 +327,19 @@ impl Workspace {
     ) {
         let answer = window.prompt(
             PromptLevel::Warning,
-            "Remove this project from RyftCode?",
-            Some("This removes the project and its saved project and module memories from RyftCode. Its folder, files and running terminals will be kept."),
-            &["Remove project", "Cancel"],
+            "Remove or archive this project?",
+            Some("Archive hides the project and preserves its memories. Delete permanently removes the project and its project and module memories. Its folder, files and running terminals will be kept."),
+            &["Archive project", "Delete project and memories", "Cancel"],
             cx,
         );
         cx.spawn(async move |workspace, cx| {
-            if answer.await == Ok(0) {
-                let _ = workspace.update(cx, |view, cx| {
-                    view.change_project(ProjectChange::Remove(id), cx);
-                });
+            let change = match answer.await {
+                Ok(0) => Some(ProjectChange::Archive(id)),
+                Ok(1) => Some(ProjectChange::Remove(id)),
+                _ => None,
+            };
+            if let Some(change) = change {
+                let _ = workspace.update(cx, |view, cx| view.change_project(change, cx));
             }
         })
         .detach();

@@ -83,4 +83,6 @@ G2 conserva pendiente la investigación del recorte de la barra inferior. El dia
 
 ## Intelligence Foundation
 
+R1.1 conserva la validación física R5/Memory y el contraste independiente. La búsqueda de Memory filtra un ámbito exacto y el preview muestra la nota editada. Quedan pendientes un preview combinado con precedencia entre ámbitos y una vista de resolución de conflictos. El cierre durante escrituras ya espera confirmación de SQLite. [Auditoría y matriz](reports/G3-INTELLIGENCE-R2-INTEGRATION.md).
+
 G3-I04 requiere verificar físicamente el flujo de Memory, incluidos foco, IME, retorno desde diálogo, conflictos y reapertura. La detección de secretos sigue siendo heurística. El borrado cubre registros y revisiones en la base activa. Copias y WAL requieren una política separada de retención. Los fingerprints, la evaluación y el presupuesto de Core son contratos locales. Un futuro emisor de grants exige diseño y validación de aislamiento en la fase autorizada. [Informe](reports/G3-INTELLIGENCE-FOUNDATION.md) · [ADR 0007](adr/0007-independent-intelligence.md).

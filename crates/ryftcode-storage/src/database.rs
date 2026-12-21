@@ -1055,6 +1055,81 @@ mod tests {
     }
 
     #[test]
+    fn archive_restore_preserves_project_and_module_memory_history() {
+        use crate::{MemoryDraft, MemoryKind, MemoryOrigin, MemoryScope};
+
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("ryftcode.db");
+        let project_id = Uuid::new_v4();
+        let mut database = StorageDatabase::open(&path).unwrap();
+        database
+            .upsert_project(&ProjectRecord {
+                id: project_id,
+                name: "Project".into(),
+                display_path: root.path().to_path_buf(),
+                directory_identity: None,
+                created_at_unix_seconds: 1,
+                last_opened_at_unix_seconds: None,
+                archived_at_unix_seconds: None,
+            })
+            .unwrap();
+        let scopes = [
+            MemoryScope::Project(project_id),
+            MemoryScope::Module {
+                project_id,
+                module_key: "src".into(),
+            },
+        ];
+        let mut records = Vec::new();
+        for scope in scopes {
+            let draft = MemoryDraft {
+                scope: scope.clone(),
+                key: "language".into(),
+                text: "Unicode Álamo".into(),
+                kind: MemoryKind::Preference,
+                origin: MemoryOrigin::User,
+            };
+            let created = database.memory_create(draft.clone()).unwrap();
+            let updated = database
+                .memory_update(&scope, created.id, created.revision, draft)
+                .unwrap();
+            records.push((scope, updated));
+        }
+        assert!(database.archive_project(project_id, 2).unwrap());
+        drop(database);
+        let mut database = StorageDatabase::open(&path).unwrap();
+        assert!(database.restore_project(project_id).unwrap());
+        for (scope, expected) in &records {
+            assert_eq!(
+                database.memory_get(scope, expected.id).unwrap().unwrap(),
+                *expected
+            );
+            let revisions: i64 = database
+                .connection
+                .query_row(
+                    "SELECT COUNT(*) FROM memory_revisions WHERE memory_id=?1",
+                    [expected.id.to_string()],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            assert_eq!(revisions, 2);
+        }
+        assert!(database.remove_project(project_id).unwrap());
+        for (scope, expected) in &records {
+            assert!(database.memory_get(scope, expected.id).unwrap().is_none());
+            let revisions: i64 = database
+                .connection
+                .query_row(
+                    "SELECT COUNT(*) FROM memory_revisions WHERE memory_id=?1",
+                    [expected.id.to_string()],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            assert_eq!(revisions, 0);
+        }
+    }
+
+    #[test]
     fn migration_from_v1_preserves_project_rows_and_adds_indexes() {
         let root = tempfile::tempdir().unwrap();
         let path = root.path().join("ryftcode.db");

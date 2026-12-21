@@ -429,6 +429,30 @@ mod tests {
     }
 
     #[test]
+    fn terminal_defaults_can_be_restored_without_resetting_sidebar() {
+        let root = tempfile::tempdir().expect("test temp directory");
+        let file = root.path().join("settings.toml");
+        let repository = SettingsRepository::at(file.clone());
+        let mut settings = Settings::default();
+        settings.appearance.sidebar_width = 280;
+        settings.terminal.font_size = 19;
+        settings.terminal.scrollback_lines = 12_000;
+        repository.save(&settings).expect("save custom preferences");
+        let repository = SettingsRepository::at(file);
+        let mut reopened = repository
+            .load()
+            .expect("read custom preferences after reopening");
+        assert_eq!(reopened, settings);
+        reopened.terminal = TerminalSettings::default();
+        repository
+            .save(&reopened)
+            .expect("reset terminal preferences");
+        let restored = repository.load().expect("read reset preferences");
+        assert_eq!(restored.terminal, TerminalSettings::default());
+        assert_eq!(restored.appearance.sidebar_width, 280);
+    }
+
+    #[test]
     fn atomic_replace_failure_keeps_existing_destination() {
         use std::os::windows::fs::OpenOptionsExt as _;
 

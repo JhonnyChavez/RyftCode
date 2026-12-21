@@ -13,7 +13,7 @@ use ryftcode_terminal::{
 };
 
 use super::theme::{
-    ACCENT, AUXILIARY_SIZE, BACKGROUND, BORDER, ERROR, MUTED, PANE_HEADER_HEIGHT, SURFACE,
+    ACCENT, AUXILIARY_SIZE, BORDER, ERROR, MUTED, PANE_HEADER_HEIGHT, SURFACE, TERMINAL_BACKGROUND,
     TERMINAL_LINE_HEIGHT, TERMINAL_SIZE, icon, icon_button, tooltip,
 };
 
@@ -497,7 +497,7 @@ impl Render for Pane {
             .flex_1()
             .min_w_0()
             .min_h_0()
-            .bg(rgb(BACKGROUND))
+            .bg(rgb(TERMINAL_BACKGROUND))
             .on_key_down(cx.listener(Self::key))
             .child(toolbar)
             .child(
@@ -595,7 +595,7 @@ fn paint_screen(
     for cell in &screen.cells {
         let start = origin(cell.row, cell.column);
         let cell_width = width * f32::from(cell.width);
-        if cell.background != BACKGROUND {
+        if cell.background != TERMINAL_BACKGROUND {
             window.paint_quad(fill(
                 Bounds::new(start, size(cell_width, cell_height)),
                 rgb(cell.background),

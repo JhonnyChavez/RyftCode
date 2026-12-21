@@ -1,46 +1,39 @@
 # RyftCode
 
-RyftCode es una terminal nativa local-first para Windows x64. Foundation usa GPUI y DirectX para la ventana, y Alacritty con ConPTY para ejecutar shells en pestañas y paneles independientes.
+**Native Agent Workspace para Windows x64.** Abre terminales reales en paralelo, organiza sesiones por proyecto y revisa cambios de Git desde el mismo escritorio.
 
-## Compilar y ejecutar
+*Parallel by nature.*
 
-Desde una consola de desarrollo x64 de Visual Studio, con Rustup, MSVC y Windows SDK disponibles, ejecutar desde la raíz:
+![RyftCode con un diff Git y una terminal PowerShell activa en un proyecto de prueba](docs/reports/evidence/g3-local-validation/23-mixed-workspace.jpg)
+
+## Qué puedes hacer
+
+- **Terminales paralelas.** Abre PowerShell u otro ejecutable local en pestañas y paneles redimensionables. Cada sesión tiene su propio proceso y pseudoconsola.
+- **Workspace por proyecto.** Abre directorios locales desde el Hub, navega por archivos y recupera el layout guardado. Las terminales restauradas requieren un lanzamiento explícito.
+- **Revisión de código.** Consulta archivos de solo lectura y cambios staged, unstaged y untracked. Abre un diff unificado o lado a lado y conserva una terminal debajo. El panel indica cuándo la cobertura del worktree es parcial.
+- **Memory local.** Guarda notas explícitas con ámbitos personal, de proyecto o de módulo. SQLite conserva sus revisiones.
+
+RyftCode usa Rust, GPUI y DirectX para la interfaz, Alacritty con ConPTY para la terminal, Windows Job Objects para supervisar procesos y SQLite para persistencia local. La interfaz usa Inter y el terminal y el visor usan Azeret Mono.
+
+## Compilar desde código fuente
+
+Usa Windows x64, Rustup y una consola de desarrollo x64 de Visual Studio con MSVC y Windows SDK. El toolchain está fijado en [rust-toolchain.toml](rust-toolchain.toml). El SDK debe exponer `rc.exe` y `fxc.exe`. Si `fxc.exe` está fuera del PATH, indica su ruta con `GPUI_FXC_PATH`.
 
 ```powershell
-cargo build --workspace --locked
-cargo run -p ryftcode --locked
+cargo build --workspace --release --locked --target x86_64-pc-windows-msvc
 cargo test --workspace --locked
 ```
 
-El proyecto fija Rust 1.100.1 para MSVC x64. El SDK debe exponer `rc.exe` para el manifiesto DPI de GPUI y `fxc.exe` para el build release, vía `PATH` o `GPUI_FXC_PATH` en el caso de `fxc`. Los assets de Azeret Mono e Inter incluyen sus avisos OFL en `assets/fonts`.
+Cargo genera el ejecutable en `target\x86_64-pc-windows-msvc\release\ryftcode.exe`. Para validar un candidato del proyecto, usa el procedimiento de identificación y ejecución de [SEC-G1-001](docs/reports/SEC-G1-001-INCIDENT-REPORT.md).
 
-## Usar el workspace
+## Estado de G3
 
-- **New session** abre un shell o un ejecutable local .exe. El formulario permite elegir el directorio inicial.
-- **Split right** y **Split down** añaden un panel. Arrastrar el separador ajusta la distribución.
-- **Maximize pane** libera el área de trabajo para un panel. **Restore pane** recupera la distribución.
-- **Close pane** cierra la vista. La sidebar permite volver a adjuntar la sesión. En **…** están **Rename**, **Stop**, **Force quit** y **Close session**.
-- Ctrl+Shift+T abre el formulario. Ctrl+Tab cambia de pestaña con varias pestañas o de panel dentro de una sola. Ctrl+Shift+PageUp/PageDown cambia de panel y Ctrl+Alt+PageUp/PageDown reordena la pestaña activa.
-- Ctrl+Shift+E alterna la sidebar, Ctrl+Shift+F busca en el scrollback activo, Ctrl+Shift+M abre las acciones de sesión y Ctrl+Shift+F12 enfoca la barra de herramientas. Ctrl+Shift+P está reservado para Command Palette.
+La captura corresponde al candidato de validación local de G3. Esa revisión pasó 124 pruebas del workspace y cuatro optativas de terminal en Windows x64. La [revisión posterior de los visores y Git](docs/reports/G3-TARGETED-STABILIZATION.md) pasó 127 pruebas principales y se comprobó con tres bloques de cambios separados. G3 sigue **PENDING** y SEC-G1-001 sigue **OPEN**. OpenCode ACP dispone de pruebas de contrato y fixtures. La aceptación con el proveedor real y el contraste independiente continúan pendientes. [Resultados de validación](docs/reports/G3-LOCAL-VALIDATION.md) · [Roadmap](docs/roadmap.md).
 
-Consulte el [informe de Foundation](docs/reports/G1-FINAL-REPORT.md) y la [deuda del gate](docs/technical-debt.md).
+## Documentación y licencia
 
-## Pruebas de terminal
-
-- Hacer clic en cada panel y ejecutar `$PID`. Verificar que los PID son distintos y que comandos introducidos en un panel se ejecutan solo en ese shell.
-- Redimensionar la ventana y comprobar `[Console]::WindowWidth` en ambos paneles.
-- Ejecutar `& .\tests\fixtures\terminal-fixture.ps1 -StressLines 500` para comprobar truecolor, Unicode, alternate screen y scrollback con salida local determinista.
-- Probar Ctrl+C con `Start-Sleep -Seconds 30`. Seleccionar texto con el ratón y usar Ctrl+Shift+C / Ctrl+Shift+V. Mantener Shift para seleccionar si una TUI está capturando el ratón.
-- Usar **Stop** para cerrar la pseudoconsola y **Force quit** para terminar el proceso raíz. Cerrar la ventana pide confirmación si quedan sesiones activas.
-
-`python tests/fixtures/conpty-host-probe.py` verifica la capacidad ConPTY del host sin depender del binario Rust. Se debe ejecutar desde una sesión Windows que permita adjuntar procesos hijos a una pseudoconsola.
-
-```powershell
-cargo build --workspace --release --locked
-.\tests\fixtures\app-smoke.ps1
-cargo test -p ryftcode-terminal --locked twenty_sessions_stay_live_and_exit -- --ignored --nocapture
-```
-
-El smoke abre una ventana nativa transitoria, ejecuta en ambos PowerShell la fixture local, registra el primer callback de frame y las métricas de proceso, y comprueba que ambos shells hayan salido al cerrar. Deja los datos en `target/g0-evidence`. La política de ejecución de scripts se ajusta solo para los dos procesos de prueba.
-
-Las verificaciones, las métricas y el checklist manual están en el [informe final de G0](docs/reports/G0-FINAL-REPORT.md). [Registro de ejecución](docs/progress.md) · [ADR del spike](docs/adr/0001-g0-stack-windows.md).
+- [Arquitectura](docs/architecture.md)
+- [Especificación de interfaz](docs/RYFTCODE-UI-UX-MASTER-SPEC.md)
+- [Integración de agentes](docs/agent-integration.md)
+- [Registro de ejecución](docs/progress.md)
+- [Licencia MIT](LICENSE)

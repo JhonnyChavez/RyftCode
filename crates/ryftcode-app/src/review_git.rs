@@ -293,26 +293,47 @@ impl GitRepository {
         cancel: &AtomicBool,
     ) -> Result<(), GitError> {
         let index = self.run(&["ls-files", "--stage", "-z"], cancel, false)?;
-        let mut bytes = 0;
         let entries: Vec<_> = index
             .split(|byte| *byte == 0)
             .filter_map(index_entry)
-            .take(MAX_WORKTREE_FILES)
-            .take_while(|(_, path)| {
-                bytes += path.len() + 4;
-                bytes <= MAX_WORKTREE_PATH_BYTES
-            })
             .collect();
-        if entries.is_empty() {
-            return Ok(());
+        let mut batch_start = 0;
+        while batch_start < entries.len() {
+            let mut batch_end = batch_start;
+            let mut path_bytes = 0;
+            while batch_end < entries.len() && batch_end - batch_start < MAX_WORKTREE_FILES {
+                let next_bytes = entries[batch_end].1.len().saturating_add(4);
+                if path_bytes + next_bytes > MAX_WORKTREE_PATH_BYTES {
+                    break;
+                }
+                path_bytes += next_bytes;
+                batch_end += 1;
+            }
+            // A single excessively long path cannot be passed safely in the bounded command.
+            // It is skipped and the snapshot remains explicitly incomplete.
+            if batch_end == batch_start {
+                batch_start += 1;
+                continue;
+            }
+            self.append_worktree_batch(changes, &entries[batch_start..batch_end], cancel)?;
+            batch_start = batch_end;
         }
+        Ok(())
+    }
+
+    fn append_worktree_batch(
+        &self,
+        changes: &mut Vec<GitChange>,
+        entries: &[(&str, &str)],
+        cancel: &AtomicBool,
+    ) -> Result<(), GitError> {
         let paths: Vec<_> = entries.iter().map(|(_, path)| *path).collect();
         let plain = self.plain_paths(&paths, cancel)?;
         let files = ReviewFiles::new(&self.root)?;
         let mut selected = Vec::new();
         let mut input = Vec::new();
         let mut total = 0;
-        for (oid, path) in entries {
+        for &(oid, path) in entries {
             if cancel.load(Ordering::Relaxed) {
                 return Err(GitError::Cancelled);
             }
@@ -321,7 +342,8 @@ impl GitRepository {
             {
                 total += text.len();
                 if total > OUTPUT_LIMIT {
-                    break;
+                    total -= text.len();
+                    continue;
                 }
                 selected.push((path, text));
                 input.extend_from_slice(oid.as_bytes());
@@ -666,44 +688,80 @@ fn compare_text(old: &str, new: &str, full_context: bool) -> Result<GitDiff, Git
             };
         }
     }
-    let left_context = if full_context { prefix } else { prefix.min(3) };
-    let right_context = if full_context { suffix } else { suffix.min(3) };
-    let start = prefix - left_context;
-    let old_count = a.len() + left_context + right_context;
-    let new_count = b.len() + left_context + right_context;
-    let old_start = start + usize::from(old_count > 0);
-    let new_start = start + usize::from(new_count > 0);
-    let mut text = format!("@@ -{old_start},{old_count} +{new_start},{new_count} @@\n");
-    let mut append = |mark: char, line: &&str| {
-        text.push(mark);
-        text.push_str(line);
-        if !line.ends_with('\n') {
-            text.push_str("\n\\ No newline at end of file\n");
-        }
-    };
-    for line in &before[start..prefix] {
-        append(' ', line);
-    }
+    let mut operations = Vec::with_capacity(before.len() + after.len());
+    operations.extend(before[..prefix].iter().map(|line| (' ', *line)));
     let (mut i, mut j, mut additions, mut deletions) = (0, 0, 0, 0);
     while i < a.len() || j < b.len() {
         if i < a.len() && j < b.len() && a[i] == b[j] {
-            append(' ', &a[i]);
+            operations.push((' ', a[i]));
             i += 1;
             j += 1;
         } else if j < b.len()
             && (i == a.len() || lengths[i * stride + j + 1] > lengths[(i + 1) * stride + j])
         {
-            append('+', &b[j]);
+            operations.push(('+', b[j]));
             additions += 1;
             j += 1;
         } else {
-            append('-', &a[i]);
+            operations.push(('-', a[i]));
             deletions += 1;
             i += 1;
         }
     }
-    for line in &before[before.len() - suffix..before.len() - suffix + right_context] {
-        append(' ', line);
+    operations.extend(
+        before[before.len() - suffix..]
+            .iter()
+            .map(|line| (' ', *line)),
+    );
+
+    let mut hunks = Vec::new();
+    if full_context {
+        hunks.push((0, operations.len()));
+    } else {
+        let mut cursor = 0;
+        while let Some(first) = (cursor..operations.len()).find(|&i| operations[i].0 != ' ') {
+            let start = first.saturating_sub(3);
+            let mut last = first;
+            while let Some(next) = (last + 1..operations.len()).find(|&i| operations[i].0 != ' ') {
+                if next - last > 7 {
+                    break;
+                }
+                last = next;
+            }
+            let end = (last + 4).min(operations.len());
+            hunks.push((start, end));
+            cursor = end;
+        }
+    }
+
+    let mut text = String::new();
+    let (mut old_before, mut new_before, mut scanned) = (0, 0, 0);
+    for (start, end) in hunks {
+        for (mark, _) in &operations[scanned..start] {
+            old_before += usize::from(*mark != '+');
+            new_before += usize::from(*mark != '-');
+        }
+        let hunk = &operations[start..end];
+        let old_count = hunk.iter().filter(|(mark, _)| *mark != '+').count();
+        let new_count = hunk.iter().filter(|(mark, _)| *mark != '-').count();
+        let old_start = old_before + usize::from(old_count > 0);
+        let new_start = new_before + usize::from(new_count > 0);
+        text.push_str(&format!(
+            "@@ -{old_start},{old_count} +{new_start},{new_count} @@\n"
+        ));
+        for (mark, line) in hunk {
+            text.push(*mark);
+            text.push_str(line);
+            if !line.ends_with('\n') {
+                text.push_str("\n\\ No newline at end of file\n");
+            }
+            old_before += usize::from(*mark != '+');
+            new_before += usize::from(*mark != '-');
+            if text.len() > OUTPUT_LIMIT {
+                return Err(GitError::OutputLimit);
+            }
+        }
+        scanned = end;
     }
     if text.len() > OUTPUT_LIMIT {
         return Err(GitError::OutputLimit);
@@ -802,6 +860,38 @@ mod tests {
         assert!(full.text.contains(" one\n"));
         assert!(full.text.contains(" eight\n"));
         assert!(full.text.contains("-old\n+new\n") || full.text.contains("+new\n-old\n"));
+    }
+
+    #[test]
+    fn separated_changes_generate_independent_hunks_with_correct_ranges() {
+        let old = (1..=30).map(|i| format!("line {i}\n")).collect::<String>();
+        let new = old
+            .replace("line 3\n", "changed 3\n")
+            .replace("line 15\n", "changed 15\n")
+            .replace("line 28\n", "changed 28\n");
+        let diff = super::compare_text(&old, &new, false).unwrap();
+        assert_eq!((diff.additions, diff.deletions), (3, 3));
+        let headers = diff
+            .text
+            .lines()
+            .filter(|line| line.starts_with("@@"))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            headers,
+            ["@@ -1,6 +1,6 @@", "@@ -12,7 +12,7 @@", "@@ -25,6 +25,6 @@"]
+        );
+        assert!(!diff.text.contains(" line 8\n"));
+        let full = super::compare_text(&old, &new, true).unwrap();
+        assert_eq!(full.text.matches("@@ ").count(), 1);
+        assert!(full.text.contains(" line 8\n"));
+    }
+
+    #[test]
+    fn insertions_and_deletions_at_empty_file_use_zero_line_ranges() {
+        let added = super::compare_text("", "new\n", false).unwrap();
+        assert!(added.text.starts_with("@@ -0,0 +1,1 @@\n+new\n"));
+        let deleted = super::compare_text("old\n", "", false).unwrap();
+        assert!(deleted.text.starts_with("@@ -1,1 +0,0 @@\n-old\n"));
     }
     use super::*;
     use std::{fs, process::Command};
@@ -958,5 +1048,50 @@ mod tests {
             .unwrap();
         assert_eq!((edited.additions, edited.deletions), (1, 1));
         assert!(edited.text.contains("-before\n+after\n"));
+    }
+
+    #[test]
+    fn worktree_edits_are_scanned_beyond_first_bounded_batch() {
+        let dir = std::env::temp_dir().join(format!(
+            "ryftcode-git-batches-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir(&dir).unwrap();
+        struct Cleanup(PathBuf);
+        impl Drop for Cleanup {
+            fn drop(&mut self) {
+                let _ = fs::remove_dir_all(&self.0);
+            }
+        }
+        let _cleanup = Cleanup(dir.clone());
+        let git = |args: &[&str]| {
+            let status = Command::new("git")
+                .current_dir(&dir)
+                .args(args)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_CONFIG_GLOBAL", null_file())
+                .status()
+                .unwrap();
+            assert!(status.success());
+        };
+        git(&["init", "--quiet"]);
+        git(&["config", "core.autocrlf", "false"]);
+        for i in 0..=MAX_WORKTREE_FILES {
+            fs::write(dir.join(format!("file-{i:03}.txt")), "before\n").unwrap();
+        }
+        git(&["add", "--all"]);
+        let last = format!("file-{MAX_WORKTREE_FILES:03}.txt");
+        fs::write(dir.join(&last), "after\n").unwrap();
+
+        let repo = GitRepository::open(&dir).unwrap();
+        let snapshot = repo.snapshot(&AtomicBool::new(false)).unwrap();
+        assert!(snapshot.incomplete);
+        assert!(snapshot.changes.iter().any(|change| {
+            change.path == Path::new(&last) && change.group == ChangeGroup::Unstaged
+        }));
     }
 }
